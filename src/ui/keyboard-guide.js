@@ -39,7 +39,7 @@ const CONTROLS = [
   { keys: [{ label: 'R', key: 'r', code: 'KeyR' }], action: 'Restart' },
 ];
 
-export function createKeyboardGuide() {
+export function createKeyboardGuide(statsElement) {
   const section = document.createElement('aside');
   section.className = 'keyboard-guide';
   section.setAttribute('aria-labelledby', 'keyboard-guide-heading');
@@ -127,7 +127,7 @@ export function createKeyboardGuide() {
     target.append(row);
   }
 
-  appendMobileRow(mainCluster, ['q', 'w', 'e']);
+  appendMobileRow(mainCluster, ['q', 'w', 'e', 'r']);
   appendMobileRow(mainCluster, ['a', 's', 'd']);
 
   const arrowCluster = document.createElement('div');
@@ -135,15 +135,12 @@ export function createKeyboardGuide() {
   appendMobileRow(arrowCluster, ['ArrowUp']);
   appendMobileRow(arrowCluster, ['ArrowLeft', 'ArrowDown', 'ArrowRight']);
 
-  const restartCluster = document.createElement('div');
-  restartCluster.className = 'mobile-keyboard-restart';
-  appendMobileRow(restartCluster, ['r']);
-
   const actions = document.createElement('div');
   actions.className = 'mobile-keyboard-actions';
   appendMobileRow(actions, ['c', ' ']);
 
-  mobileLayout.append(mainCluster, restartCluster, arrowCluster, actions);
-  section.append(heading, list, mobileLayout);
+  mobileLayout.append(mainCluster, arrowCluster, actions);
+  section.append(heading, list, statsElement, mobileLayout);
+
   return { element: section };
 }

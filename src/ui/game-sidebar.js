@@ -20,7 +20,7 @@ export function createGameSidebar() {
   const currentPieceHeading = document.createElement('h2');
   currentPieceHeading.id = 'current-piece-heading';
   currentPieceHeading.className = 'section-heading';
-  currentPieceHeading.textContent = 'Current Piece';
+  currentPieceHeading.textContent = 'Current';
 
   const currentPiecePreview = document.createElement('div');
   currentPiecePreview.className = 'current-piece-preview';

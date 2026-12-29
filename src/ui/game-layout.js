@@ -3,10 +3,10 @@ import { createGameSidebar } from './game-sidebar.js';
 import { createKeyboardGuide } from './keyboard-guide.js';
 
 export function createGameLayout() {
-  const layout = document.createElement('main');
+  const layout = document.createElement('div');
   layout.className = 'game-layout';
   const board = createUnfoldedBoard();
-  const keyboardGuide = createKeyboardGuide();
+  const keyboardGuide = createKeyboardGuide(board.statsElement);
   const sidebar = createGameSidebar();
   layout.append(board.element, keyboardGuide.element, sidebar.element);
 

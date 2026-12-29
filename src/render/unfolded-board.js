@@ -168,7 +168,15 @@ export function createUnfoldedBoard() {
   message.setAttribute('aria-live', 'polite');
   message.hidden = true;
 
-  section.append(heading, status, matrix, stats, message);
+  const header = document.createElement('header');
+  header.className = 'board-header';
+  header.append(heading, status);
+
+  const boardMain = document.createElement('main');
+  boardMain.className = 'board-main';
+  boardMain.append(matrix, stats, message);
+
+  section.append(header, boardMain);
 
   function render(game) {
     const active = game.active;
@@ -236,5 +244,5 @@ export function createUnfoldedBoard() {
     }
   }
 
-  return { element: section, render };
+  return { element: section, statsElement: stats, render };
 }

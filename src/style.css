@@ -76,6 +76,10 @@ body {
   font-size: clamp(1rem, 2.5vh, 1.5rem);
 }
 
+.board-header > .section-heading {
+  font-size: clamp(1.125rem, 2.5vh, 1.5rem);
+}
+
 .board-area > .section-heading,
 .board-status,
 .game-stats,
@@ -87,15 +91,27 @@ body {
   line-height: 1.5;
 }
 
+.keyboard-guide > .game-stats {
+  width: 100%;
+  margin: auto 0 0;
+  color: #d3d3d3;
+  font-size: clamp(0.875rem, 1.2vw, 1rem);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 .board-status {
+  display: none;
   min-height: 1.125rem;
   color: #d3d3d3;
 }
 
 .keyboard-guide {
   grid-area: controls;
-  align-self: center;
+  display: flex;
+  align-self: stretch;
   justify-self: end;
+  flex-direction: column;
   width: max-content;
   max-width: 100%;
   min-height: 0;
@@ -162,6 +178,12 @@ body {
   gap: clamp(0.125rem, 0.35vw, 0.5rem);
   max-width: 100%;
   transform: translateX(-3.75rem);
+}
+
+.board-matrix {
+  position: relative;
+  left: 0.625rem;
+  transform: none !important;
 }
 
 .board-panel {
@@ -240,7 +262,7 @@ body {
 .game-sidebar {
   display: flex;
   grid-area: sidebar;
-  align-self: center;
+  align-self: start;
   justify-self: center;
   width: min(100%, 18.75rem);
   min-width: 0;
@@ -249,6 +271,9 @@ body {
   gap: clamp(0.375rem, 1vh, 1rem);
   align-items: center;
   text-align: center;
+  position: relative;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .current-piece-panel {
@@ -379,32 +404,48 @@ body {
   .game-layout {
     grid-template-columns: minmax(0, 68fr) minmax(5.25rem, 32fr);
     grid-template-areas:
+      "header header"
       "board sidebar"
-      "controls sidebar";
-    grid-template-rows: auto auto;
-    align-content: start;
+      "keyboard keyboard";
+    grid-template-rows: auto auto 1fr;
     align-items: start;
-    justify-content: stretch;
-    width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
-    gap: 0.25rem 0.375rem;
-    padding: 0.375rem;
-    overflow: hidden;
+    align-content: start;
   }
 
   .board-area {
-    width: 100%;
-    max-width: 100%;
-    align-self: start;
-    justify-self: start;
+    display: contents;
   }
 
-  .board-matrix {
+  .board-header {
+    grid-area: header;
     width: 100%;
-    gap: clamp(0.0625rem, 0.25vw, 0.125rem);
-    transform: none;
-    justify-content: start;
+    min-width: 0;
+    padding-bottom: clamp(0.75rem, 2.5vh, 1.125rem);
+  }
+
+  .board-main {
+    grid-area: board;
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .board-header > .section-heading,
+  .board-header > .board-status {
+    width: 100%;
+    text-align: center;
+  }
+
+  .game-sidebar {
+    grid-area: sidebar;
+  }
+
+  .keyboard-guide {
+    grid-area: keyboard;
+    align-self: start;
+    margin-bottom: 0;
   }
 
   .board-area > .section-heading,
@@ -434,9 +475,27 @@ body {
   }
 
   .keyboard-guide {
-    align-self: start;
+    position: relative;
+    align-self: stretch !important;
     justify-self: stretch;
     width: 100%;
+  }
+
+  .keyboard-guide > .game-stats {
+    position: absolute;
+    top: 0.75rem;
+    right: 0;
+    left: 0;
+    margin: 0;
+  }
+
+  .mobile-keyboard-layout {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    margin: 0;
+    transform: translateY(-50%);
   }
 
   .keyboard-guide-list {
@@ -530,12 +589,17 @@ body {
   }
 
   .mini-map-panel {
-    margin-top: auto;
+    position: absolute;
+    top: calc(62.7dvh - 92px);
+    left: 0;
+    align-self: auto;
+    margin-top: 0;
   }
 
   .mini-map {
     width: min(100%, 4.75rem);
     max-width: 4.75rem;
+    margin-inline: auto;
   }
 
   .keyboard-guide-list {
@@ -543,166 +607,170 @@ body {
   }
 
   .mobile-keyboard-layout {
-    display: grid !important;
-    grid-template-columns: max-content max-content max-content;
+    --mobile-key-size: clamp(1.25rem, 7.5vw, 1.75rem);
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: max-content max-content;
     justify-content: center;
-    align-items: end;
-    column-gap: 0.25rem;
-    row-gap: 0.375rem;
+    justify-self: center;
+    column-gap: clamp(0.375rem, 2.5vw, 0.625rem);
   }
 
-  .mobile-keyboard-main,
-  .mobile-keyboard-arrows,
-  .mobile-keyboard-restart,
-  .mobile-keyboard-actions {
-    display: grid !important;
+  .mobile-keyboard-main {
+    justify-self: end;
   }
 
-  .mobile-keyboard-main,
-  .mobile-keyboard-arrows,
-  .mobile-keyboard-restart {
-    grid-template-rows: repeat(2, max-content);
-    align-content: end;
-  }
-
-  .mobile-keyboard-restart {
-    align-self: center;
+  .mobile-keyboard-arrows {
+    justify-self: start;
   }
 
   .mobile-keyboard-actions {
-    grid-column: 1 / -1;
-  }
-
-  .mobile-keyboard-actions .mobile-keyboard-row {
-    justify-content: space-around;
-  }
-}
-
-@media (min-width: 47.5625em) and (max-width: 68.75em) {
-  .game-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "board"
-      "controls"
-      "sidebar";
-    gap: 1.5rem;
-  }
-
-  .keyboard-guide {
+    width: 100%;
     justify-self: center;
   }
 
-  .board-matrix {
-    transform: translateX(-3.75rem);
+  .mobile-keyboard-actions .keycap:first-child {
+    transform: none;
   }
 
-  .game-sidebar {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    justify-self: stretch;
-    width: 100%;
-    gap: 1rem;
-  }
-
-  .current-piece-panel,
-  .queue-panel,
-  .mini-map-panel {
-    grid-column: 1 / -1;
-  }
-
-  .queue-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .queue-item {
-    min-height: 4.5rem;
-  }
-
-  .queue-item .piece-preview,
-  .current-piece-preview .piece-preview {
-    height: 5.5rem;
-  }
-
-  .mini-map {
-    max-width: 13.75rem;
-  }
-}
-
-@media (min-width: 68.8125em) and (max-width: 94.25em) {
-  .game-layout {
-    grid-template-columns:
-      minmax(0, min(18.75rem, 19vw))
-      minmax(0, min(40rem, 44vw))
-      minmax(0, min(18.75rem, 19vw));
-    column-gap: clamp(0.75rem, 2vw, 1.875rem);
-  }
-}
-
-@media (min-width: 68.8125em) {
-  .game-layout {
-    align-content: center;
-  }
-
-  .game-sidebar {
-    transform: translateX(clamp(-3.5rem, -4vw, -1rem));
-  }
-}
-
-.current-piece-panel,
-.queue-panel,
-.hold-panel,
-.mini-map-panel {
-  align-self: stretch;
-  max-width: 100%;
-}
-
-.mobile-keyboard-layout,
-.mobile-keyboard-main,
-.mobile-keyboard-arrows,
-.mobile-keyboard-restart,
-.mobile-keyboard-actions {
-  display: none;
-}
-
-@media (max-width: 47.5em) {
   .mobile-keyboard-layout {
     display: grid !important;
-    grid-template-columns: max-content max-content max-content;
-    justify-content: center;
-    align-items: end;
-    column-gap: 0.25rem;
+    grid-template-columns: max-content max-content;
+    align-items: start;
+    column-gap: clamp(0.5rem, 4vw, 1rem);
     row-gap: 0.375rem;
+    justify-content: center;
+    justify-self: center;
   }
 
   .mobile-keyboard-main,
   .mobile-keyboard-arrows,
-  .mobile-keyboard-restart,
   .mobile-keyboard-actions {
     display: grid !important;
   }
 
-  .mobile-keyboard-main,
-  .mobile-keyboard-arrows,
-  .mobile-keyboard-restart {
-    grid-template-rows: repeat(2, max-content);
-    align-content: end;
+  .mobile-keyboard-main {
+    gap: 0.125rem;
   }
 
-  .mobile-keyboard-restart {
-    align-self: center;
+  .mobile-keyboard-main .mobile-keyboard-row {
+    display: flex;
+    gap: 0.125rem;
+  }
+
+  .mobile-keyboard-arrows {
+    width: calc(var(--mobile-key-size) * 3);
+    gap: 0.125rem;
+  }
+
+  .mobile-keyboard-arrows .mobile-keyboard-row {
+    display: flex;
+  }
+
+  .mobile-keyboard-arrows .mobile-keyboard-row:first-child {
+    justify-content: center;
+  }
+
+  .mobile-keyboard-arrows .mobile-keyboard-row:nth-child(2) {
+    justify-content: space-between;
+  }
+
+  .mobile-keyboard-arrows .mobile-keyboard-row .keycap,
+  .mobile-keyboard-arrows .mobile-keyboard-row:first-child .keycap {
+    transform: none !important;
   }
 
   .mobile-keyboard-actions {
     grid-column: 1 / -1;
+    justify-self: center;
+    width: 100%;
+    justify-self: stretch;
   }
 
   .mobile-keyboard-actions .mobile-keyboard-row {
-    justify-content: space-around;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mobile-keyboard-actions .mobile-keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--mobile-key-size) / 2);
+  }
+
+  .mobile-keyboard-actions .keycap:first-child {
+    margin: 0;
+    transform: none;
+  }
+
+  .mobile-keyboard-actions .keycap.is-wide {
+    width: clamp(2.75rem, 18vw, 4.25rem) !important;
+    min-width: clamp(2.75rem, 18vw, 4.25rem) !important;
+  }
+
+  .mobile-keyboard-layout .keycap {
+    width: var(--mobile-key-size) !important;
+    min-width: var(--mobile-key-size) !important;
+    height: var(--mobile-key-size) !important;
+  }
+
+  .game-sidebar {
+    position: relative;
+    align-self: stretch;
+    justify-self: stretch;
+    height: auto;
+    max-height: none;
+  }
+
+  .mini-map-panel {
+    position: absolute;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    align-self: auto;
+    margin-top: 0;
+  }
+
+  .board-main {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .board-matrix {
+    width: max-content;
+    max-width: 100%;
+    justify-self: center;
+    transform: none !important;
+  }
+
+  .board-header > .section-heading {
+    font-size: clamp(1.125rem, 5.5vw, 1.375rem);
+  }
+
+  .board-status {
+    font-size: clamp(0.625rem, 2.8vw, 0.75rem);
+  }
+
+  .game-sidebar .section-heading {
+    font-size: clamp(0.6875rem, 3vw, 0.8125rem);
+  }
+
+  #keyboard-guide-heading {
+    display: none;
   }
 }
 
 @media (min-width: 47.5625em) {
+  .board-header > .section-heading {
+    transform: translateY(-0.5rem);
+  }
+
+  .board-matrix {
+    left: 0;
+    transform: translateX(-3.75rem) !important;
+  }
+
   .mobile-keyboard-layout,
   .mobile-keyboard-main,
   .mobile-keyboard-arrows,
