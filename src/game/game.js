@@ -10,6 +10,8 @@ export const GRID_WIDTH = 5;
 export const GRID_HEIGHT = 12;
 export const BOARD_COUNT = 3;
 export const PIECE_COLORS = ['#f5d547', '#368cff', '#42d17a', '#f04f55'];
+export const LOCK_DELAY_MS = 500;
+export const MAX_LOCK_RESETS = 15;
 
 const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
 const roundHalfAwayFromZero = (value) =>
@@ -129,6 +131,8 @@ function getOrientationForPiece(piece) {
 }
 
 function spawnPiece(game, piece) {
+  game.lockDeadline = null;
+  game.lockResets = 0;
   const orientation = getOrientationForPiece(piece);
   const maxX = Math.max(...orientation.cells.map(([x]) => x));
   const maxY = Math.max(...orientation.cells.map(([, y]) => y));
@@ -188,6 +192,8 @@ export function createGame() {
     clearedLines: 0,
     gameOver: false,
     lastCleared: 0,
+    lockDeadline: null,
+    lockResets: 0,
   };
   spawnNextPiece(game);
   return game;
@@ -403,10 +409,15 @@ export function hardDrop(game) {
   }
 
   const landing = { ...game.active, ...path[path.length - 1] };
-  for (const cell of getWorldCells(landing, landing)) {
+  lockPiece(game, landing);
+  return true;
+}
+
+function lockPiece(game, piece) {
+  for (const cell of getWorldCells(piece, piece)) {
     game.grid[cell.x][cell.y][cell.w] = {
-      id: landing.id,
-      color: landing.color,
+      id: piece.id,
+      color: piece.color,
     };
   }
 
@@ -415,7 +426,70 @@ export function hardDrop(game) {
   game.score += game.lastCleared * 100;
   game.active = null;
   game.canHold = true;
+  game.lockDeadline = null;
+  game.lockResets = 0;
   spawnNextPiece(game);
+}
+
+function isGrounded(game, piece = game.active) {
+  return !canPlace(game.grid, piece, { ...piece, y: piece.y - 1 });
+}
+
+export function refreshLockDelay(game, now = Date.now()) {
+  if (!game.active || game.gameOver || !isGrounded(game)) {
+    game.lockDeadline = null;
+    game.lockResets = 0;
+    return false;
+  }
+
+  if (game.lockDeadline === null || game.lockDeadline === undefined) {
+    game.lockDeadline = now + LOCK_DELAY_MS;
+    return true;
+  }
+
+  if (game.lockResets < MAX_LOCK_RESETS) {
+    game.lockDeadline = now + LOCK_DELAY_MS;
+    game.lockResets += 1;
+    return true;
+  }
+
+  return false;
+}
+
+export function processLockDelay(game, now = Date.now()) {
+  if (
+    !game.active ||
+    game.gameOver ||
+    game.lockDeadline === null ||
+    game.lockDeadline === undefined ||
+    now < game.lockDeadline
+  ) {
+    return false;
+  }
+
+  lockPiece(game, game.active);
+  return true;
+}
+
+export function tickGravity(game, now = Date.now()) {
+  if (!game.active || game.gameOver) {
+    return false;
+  }
+
+  const next = { ...game.active, y: game.active.y - 1 };
+  if (canPlace(game.grid, next, next)) {
+    game.active = next;
+    game.lockDeadline = isGrounded(game, next) ? now + LOCK_DELAY_MS : null;
+    game.lockResets = 0;
+    return true;
+  }
+
+  if (game.lockDeadline === null || game.lockDeadline === undefined) {
+    game.lockDeadline = now + LOCK_DELAY_MS;
+    return true;
+  }
+
+  processLockDelay(game, now);
   return true;
 }
 
@@ -439,6 +513,8 @@ export function holdPiece(game) {
     game.active = null;
     spawnNextPiece(game);
   }
+  game.lockDeadline = null;
+  game.lockResets = 0;
   game.canHold = false;
   return true;
 }

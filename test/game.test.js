@@ -5,6 +5,8 @@ import {
   BOARD_COUNT,
   GRID_HEIGHT,
   GRID_WIDTH,
+  LOCK_DELAY_MS,
+  MAX_LOCK_RESETS,
   clearCompletedLines,
   createGame,
   createGrid,
@@ -12,8 +14,12 @@ import {
   foldPiece,
   getWorldCells,
   holdPiece,
+  movePiece,
+  processLockDelay,
+  refreshLockDelay,
   rotatePieceXY,
   setDirection,
+  tickGravity,
 } from '../src/game/game.js';
 import {
   getBasePieceOrientation,
@@ -174,6 +180,56 @@ test('spawn searches other w boards after the reference board is full', () => {
   assert.equal(holdPiece(game), true);
   assert.equal(game.gameOver, false);
   assert.equal(game.active.w, 0);
+});
+
+test('gravity tick moves an active piece down by one cell', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T', { y: 5, s: 0 });
+
+  assert.equal(tickGravity(game), true);
+  assert.equal(game.active.y, 4);
+});
+
+test('gravity tick locks a blocked piece and spawns the next one', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T', { y: 0, s: 0 });
+  const previous = game.active;
+  const lockedCells = getWorldCells(previous, previous);
+
+  assert.equal(tickGravity(game, 1000), true);
+  assert.equal(game.active, previous);
+  assert.equal(game.lockDeadline, 1000 + LOCK_DELAY_MS);
+  assert.equal(processLockDelay(game, 1000 + LOCK_DELAY_MS - 1), false);
+  assert.equal(game.active, previous);
+  assert.equal(processLockDelay(game, 1000 + LOCK_DELAY_MS), true);
+  assert.notEqual(game.active, previous);
+  assert.equal(game.gameOver, false);
+  for (const cell of lockedCells) {
+    assert.equal(game.grid[cell.x][cell.y][cell.w]?.id, 'T');
+  }
+});
+
+test('grounded movement resets lock delay up to its reset limit', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T', { y: 0, s: 0 });
+  let now = 1000;
+
+  assert.equal(refreshLockDelay(game, now), true);
+  for (let reset = 0; reset < MAX_LOCK_RESETS; reset += 1) {
+    assert.equal(movePiece(game, { dx: reset % 2 === 0 ? 1 : -1 }), true);
+    now += 100;
+    assert.equal(refreshLockDelay(game, now), true);
+  }
+
+  assert.equal(game.lockResets, MAX_LOCK_RESETS);
+  const cappedDeadline = game.lockDeadline;
+  assert.equal(movePiece(game, { dx: -1 }), true);
+  assert.equal(refreshLockDelay(game, now + 100), false);
+  assert.equal(game.lockDeadline, cappedDeadline);
+  assert.equal(processLockDelay(game, cappedDeadline), true);
 });
 
 test('folding a three-wide piece distributes cells across all three boards', () => {

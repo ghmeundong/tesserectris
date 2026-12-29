@@ -25,6 +25,60 @@ body {
   margin: 0 !important;
 }
 
+.start-menu {
+  display: grid;
+  min-height: 100dvh;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(1.5rem, 5vh, 3rem);
+  padding: max(2rem, env(safe-area-inset-top, 0px)) 1.5rem
+    max(2rem, env(safe-area-inset-bottom, 0px));
+  background: #000;
+}
+
+.start-menu-title {
+  margin: 0;
+  color: #f5f5f5;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.start-menu-choices {
+  display: grid;
+  width: min(100%, 22rem);
+  gap: 0.25rem;
+}
+
+.start-menu-choice {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f5f5f5;
+  text-align: center;
+  cursor: pointer;
+}
+
+.start-menu-choice:hover {
+  color: #5da0ff;
+}
+
+.start-menu-choice:focus-visible {
+  outline: 2px solid #5da0ff;
+  outline-offset: 3px;
+}
+
+.start-menu-choice-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
 .game-layout {
   display: grid;
   grid-template-columns: 18.75rem minmax(0, 40rem) 18.75rem;

@@ -178,9 +178,12 @@ export function createUnfoldedBoard() {
 
   section.append(header, boardMain);
 
+  let renderedReferenceW;
+  let renderedDirectionRow;
+
   function render(game) {
     const active = game.active;
-    const currentW = active ? active.w : 1;
+    const currentW = active?.w ?? null;
     const directionRow = active ? getDirectionRow(active.s) : null;
     const directionText =
       active?.s === -1 ? '+z' : active?.s === 1 ? '-z' : 'center W';
@@ -188,20 +191,33 @@ export function createUnfoldedBoard() {
       ? `Reference board w=${active.w} · ${directionText}`
       : 'No active piece';
 
-    for (const panel of panels) {
-      const row = Number(panel.dataset.row);
-      const w = Number(panel.dataset.w);
-      panel.classList.toggle('is-reference', row === 1 && w === currentW);
-      panel.classList.toggle(
-        'is-direction',
-        row === directionRow && row !== 1 && w === currentW,
-      );
-    }
-    for (const label of matrix.querySelectorAll('.board-row-label')) {
-      label.classList.toggle('is-current-direction', Number(label.dataset.row) === directionRow);
-    }
-    for (const label of matrix.querySelectorAll('.board-column-label')) {
-      label.classList.toggle('is-current-reference', Number(label.dataset.w) === currentW);
+    if (
+      currentW !== renderedReferenceW ||
+      directionRow !== renderedDirectionRow
+    ) {
+      for (const panel of panels) {
+        const row = Number(panel.dataset.row);
+        const w = Number(panel.dataset.w);
+        panel.classList.toggle('is-reference', row === 1 && w === currentW);
+        panel.classList.toggle(
+          'is-direction',
+          row === directionRow && row !== 1 && w === currentW,
+        );
+      }
+      for (const label of matrix.querySelectorAll('.board-row-label')) {
+        label.classList.toggle(
+          'is-current-direction',
+          Number(label.dataset.row) === directionRow,
+        );
+      }
+      for (const label of matrix.querySelectorAll('.board-column-label')) {
+        label.classList.toggle(
+          'is-current-reference',
+          Number(label.dataset.w) === currentW,
+        );
+      }
+      renderedReferenceW = currentW;
+      renderedDirectionRow = directionRow;
     }
 
     for (const cell of cellsByPosition.values()) {
