@@ -329,12 +329,7 @@ function animatePlane(plane, target, wrap) {
 export function createMiniMap() {
   const section = document.createElement('section');
   section.className = 'mini-map-panel';
-  section.setAttribute('aria-labelledby', 'mini-map-heading');
-
-  const heading = document.createElement('h2');
-  heading.id = 'mini-map-heading';
-  heading.className = 'section-heading';
-  heading.textContent = 'Minimap';
+  section.setAttribute('aria-label', 'Mini map');
 
   const map = createSvgElement('svg', 'mini-map');
   map.setAttribute('viewBox', '0 0 280 340');
@@ -349,7 +344,7 @@ export function createMiniMap() {
   }
   planes.forEach((plane) => map.append(plane.element));
   planes.forEach((plane) => map.append(plane.gridOverlay));
-  section.append(heading, map);
+  section.append(map);
   let previousActiveW = null;
 
   function render(game) {
@@ -372,9 +367,6 @@ export function createMiniMap() {
         x: targetPosition.x - x,
         y: targetPosition.y - y,
       };
-      const isCurrent = active && w === activeW;
-      plane.element.classList.toggle('is-current', isCurrent);
-      plane.gridOverlay.classList.toggle('is-current', isCurrent);
       plane.overlay.replaceChildren();
 
       if (direction === 0) {

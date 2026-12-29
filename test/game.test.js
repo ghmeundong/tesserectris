@@ -188,6 +188,35 @@ test('Q folds using the physical key even when the keyboard layout reports anoth
   assert.equal(rendered, 1);
 });
 
+test('Escape does not pause or otherwise change the turn-based game', () => {
+  const game = createGame();
+  let handleKeyDown;
+  let prevented = false;
+  let rendered = 0;
+  const target = {
+    addEventListener: (_type, listener) => {
+      handleKeyDown = listener;
+    },
+    removeEventListener: () => {},
+  };
+  attachKeyboardInput(game, () => {
+    rendered += 1;
+  }, target);
+
+  handleKeyDown({
+    key: 'Escape',
+    code: 'Escape',
+    repeat: false,
+    preventDefault: () => {
+      prevented = true;
+    },
+  });
+
+  assert.equal('paused' in game, false);
+  assert.equal(prevented, false);
+  assert.equal(rendered, 0);
+});
+
 test('folding the four-wide I piece is cancelled without changing it', () => {
   const game = createGame();
   game.grid = createGrid();

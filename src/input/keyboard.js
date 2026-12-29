@@ -6,7 +6,6 @@ import {
   restartGame,
   rotatePieceXY,
   setDirection,
-  togglePause,
 } from '../game/game.js';
 
 function isLetterKey(event, letter) {
@@ -24,9 +23,7 @@ export function attachKeyboardInput(game, onChange, target = document) {
     if (isLetterKey(event, 'r')) {
       restartGame(game);
       changed = true;
-    } else if (event.key.toLowerCase() === 'escape') {
-      changed = togglePause(game);
-    } else if (game.paused || game.gameOver) {
+    } else if (game.gameOver) {
       return;
     } else if (event.key.toLowerCase() === 'arrowleft') {
       changed = movePiece(game, { dx: -1 });

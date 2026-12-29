@@ -171,7 +171,7 @@ export function createUnfoldedBoard() {
   const controls = document.createElement('p');
   controls.className = 'control-hint';
   controls.textContent =
-    '← → Move · A / D Shift board · W / S Move depth · ↑ / ↓ Rotate · Q / E Fold · C Hold · Space Hard drop · R Restart · Esc Pause';
+    '← → Move · A / D Shift board · W / S Move depth · ↑ / ↓ Rotate · Q / E Fold · C Hold · Space Hard drop · R Restart';
 
   section.append(heading, status, matrix, stats, message, controls);
 
@@ -231,9 +231,6 @@ export function createUnfoldedBoard() {
     stats.textContent = `Score ${game.score}  ·  Lines ${game.clearedLines}`;
     if (game.gameOver) {
       message.textContent = 'Game over · Press R to restart';
-      message.hidden = false;
-    } else if (game.paused) {
-      message.textContent = 'Paused · Press Esc to resume';
       message.hidden = false;
     } else if (game.lastCleared > 0) {
       message.textContent = `${game.lastCleared} line(s) cleared`;

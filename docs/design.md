@@ -120,7 +120,6 @@ Solid pieces span two boards from the moment they appear, demanding dimension-cr
 | C | Hold |
 | Space | Hard drop / confirm |
 | R | Restart |
-| Esc | Pause |
 
 ### 5.2 Movement, direction flip, and folding
 

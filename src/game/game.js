@@ -170,7 +170,6 @@ export function createGame() {
     score: 0,
     clearedLines: 0,
     gameOver: false,
-    paused: false,
     lastCleared: 0,
   };
   spawnNextPiece(game);
@@ -178,7 +177,7 @@ export function createGame() {
 }
 
 function transformActive(game, action) {
-  if (!game.active || game.paused || game.gameOver) {
+  if (!game.active || game.gameOver) {
     return false;
   }
 
@@ -226,7 +225,7 @@ function transformActive(game, action) {
 }
 
 export function movePiece(game, { dx = 0, dw = 0 }) {
-  if (!game.active || game.paused || game.gameOver) {
+  if (!game.active || game.gameOver) {
     return false;
   }
 
@@ -244,7 +243,7 @@ export function movePiece(game, { dx = 0, dw = 0 }) {
 }
 
 export function setDirection(game, direction) {
-  if (!game.active || game.paused || game.gameOver || ![-1, 1].includes(direction)) {
+  if (!game.active || game.gameOver || ![-1, 1].includes(direction)) {
     return false;
   }
 
@@ -377,7 +376,7 @@ export function clearCompletedLines(grid) {
 }
 
 export function hardDrop(game) {
-  if (!game.active || game.paused || game.gameOver) {
+  if (!game.active || game.gameOver) {
     return false;
   }
 
@@ -404,7 +403,7 @@ export function hardDrop(game) {
 }
 
 export function holdPiece(game) {
-  if (!game.active || !game.canHold || game.paused || game.gameOver) {
+  if (!game.active || !game.canHold || game.gameOver) {
     return false;
   }
 
@@ -424,14 +423,6 @@ export function holdPiece(game) {
     spawnNextPiece(game);
   }
   game.canHold = false;
-  return true;
-}
-
-export function togglePause(game) {
-  if (game.gameOver) {
-    return false;
-  }
-  game.paused = !game.paused;
   return true;
 }
 
