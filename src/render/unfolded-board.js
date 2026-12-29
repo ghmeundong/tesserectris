@@ -18,6 +18,27 @@ function getDepthRow(cellW, referenceW) {
   return offset === 1 ? 0 : offset === 2 ? 2 : 1;
 }
 
+export function getCellProjections(cell, position, maxDepth, referenceDepth) {
+  if (maxDepth === 1) {
+    if (cell.d === referenceDepth) {
+      return [{ row: 1, w: position.w }];
+    }
+    return [
+      { row: getDirectionRow(position.s), w: position.w },
+      { row: 1, w: cell.w },
+    ];
+  }
+
+  if (maxDepth === 2 && cell.w !== position.w) {
+    return [
+      { row: getDepthRow(cell.w, position.w), w: position.w },
+      { row: 1, w: cell.w },
+    ];
+  }
+
+  return [{ row: 1, w: cell.w }];
+}
+
 function cellKey(x, y, row, w) {
   return `${x},${y},${row},${w}`;
 }
@@ -52,7 +73,12 @@ function createPanel(row, w, cellsByPosition) {
 
 function drawPiece(cellsByPosition, piece, position, kind) {
   const maxDepth = Math.max(...piece.cells.map(([, , depth]) => depth));
-  const referenceDepth = maxDepth === 1 && position.s === -1 ? 1 : 0;
+  const referenceDepth =
+    maxDepth === 2
+      ? 1 - position.s
+      : maxDepth === 1 && position.s === -1
+        ? 1
+        : 0;
 
   function drawCell(cell, row, w, isOccluded = false) {
     const element = cellsByPosition.get(cellKey(cell.x, cell.y, row, w));
@@ -73,15 +99,13 @@ function drawPiece(cellsByPosition, piece, position, kind) {
   }
 
   for (const cell of getWorldCells(piece, position)) {
-    if (maxDepth === 1) {
-      if (cell.d === referenceDepth) {
-        drawCell(cell, 1, position.w);
-      } else {
-        drawCell(cell, getDirectionRow(position.s), position.w);
-        drawCell(cell, 1, cell.w);
-      }
-    } else {
-      drawCell(cell, getDepthRow(cell.w, position.w), cell.w);
+    for (const projection of getCellProjections(
+      cell,
+      position,
+      maxDepth,
+      referenceDepth,
+    )) {
+      drawCell(cell, projection.row, projection.w);
     }
   }
 }

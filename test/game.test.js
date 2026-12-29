@@ -21,6 +21,7 @@ import {
   getTransformedPieceOrientation,
 } from '../src/game/piece-orientations.js';
 import { TETRA_CUBES } from '../src/game/tetra-cubes.js';
+import { getCellProjections } from '../src/render/unfolded-board.js';
 
 function createActive(game, id, { x = 1, y = 5, w = 1, s = 1 } = {}) {
   const definition = TETRA_CUBES.find((piece) => piece.id === id);
@@ -334,6 +335,25 @@ test('branch tetracube has three arms meeting at one cube', () => {
     .sort((a, b) => a - b);
 
   assert.deepEqual(degrees, [1, 1, 1, 3]);
+});
+
+test('depth-two protrusions appear in their z row and the neighboring W center row', () => {
+  const position = { w: 1, s: 0 };
+
+  assert.deepEqual(
+    getCellProjections({ d: 0, w: 0 }, position, 2, 1),
+    [
+      { row: 2, w: 1 },
+      { row: 1, w: 0 },
+    ],
+  );
+  assert.deepEqual(
+    getCellProjections({ d: 2, w: 2 }, position, 2, 1),
+    [
+      { row: 0, w: 1 },
+      { row: 1, w: 2 },
+    ],
+  );
 });
 
 test('four-wide I orientation has no valid fold transition', () => {
