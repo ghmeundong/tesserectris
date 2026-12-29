@@ -17,6 +17,12 @@ if (!app) {
 
 const view = createGameLayout();
 const startMenu = createStartMenu((mode) => {
+  try {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } catch {
+    // Continue into the game when fullscreen is unavailable.
+  }
+
   const game = createGame();
   app.replaceChildren(view.element);
   view.render(game);
