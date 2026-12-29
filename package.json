@@ -7,11 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test",
-    "deploy": "gh-pages -d dist"
+    "test": "node --test"
   },
   "devDependencies": {
-    "gh-pages": "^6.3.0",
     "vite": "^6.0.0"
   }
 }
