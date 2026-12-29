@@ -198,7 +198,7 @@ test('folding the four-wide I piece is cancelled without changing it', () => {
   assert.equal(Math.max(...game.active.cells.map(([, , depth]) => depth)), 0);
 });
 
-test('XY rotation keeps its board position and does not drift downward', () => {
+test('XY rotation does not drift after a full turn', () => {
   const game = createGame();
   game.grid = createGrid();
   createActive(game, 'T', { x: 1, y: 5 });
@@ -206,17 +206,37 @@ test('XY rotation keeps its board position and does not drift downward', () => {
 
   for (let turn = 0; turn < 4; turn += 1) {
     assert.equal(rotatePieceXY(game, 1), true);
-    assert.equal(game.active.x, original.x);
-    assert.equal(game.active.y, original.y);
   }
+  assert.equal(game.active.x, original.x);
+  assert.equal(game.active.y, original.y);
   assert.deepEqual(game.active.cells, original.cells);
 
   for (let turn = 0; turn < 4; turn += 1) {
     assert.equal(rotatePieceXY(game, -1), true);
+  }
+  assert.equal(game.active.x, original.x);
+  assert.equal(game.active.y, original.y);
+  assert.deepEqual(game.active.cells, original.cells);
+});
+
+test('two XY rotations return the I piece to its original position near the ceiling', () => {
+  for (const direction of [1, -1]) {
+    const game = createGame();
+    game.grid = createGrid();
+    createActive(game, 'I', { x: 0, y: GRID_HEIGHT - 2 });
+    const original = structuredClone(game.active);
+
+    assert.equal(rotatePieceXY(game, direction), true);
+    assert.ok(
+      game.active.cells.every(
+        ([, cellY]) => game.active.y + cellY < GRID_HEIGHT,
+      ),
+    );
+    assert.equal(rotatePieceXY(game, direction), true);
     assert.equal(game.active.x, original.x);
     assert.equal(game.active.y, original.y);
+    assert.deepEqual(game.active.cells, original.cells);
   }
-  assert.deepEqual(game.active.cells, original.cells);
 });
 
 test('a line clears only after all five cells on all three boards are filled', () => {
@@ -297,6 +317,23 @@ test('piece orientation catalog precomputes unique 3D shapes and exposed faces',
       (faces) => Object.values(faces).filter(Boolean).length === 4,
     ),
   );
+});
+
+test('branch tetracube has three arms meeting at one cube', () => {
+  const branch = TETRA_CUBES.find((piece) => piece.id === 'branch');
+  const degrees = branch.cells
+    .map(([x, y, depth]) =>
+      branch.cells.filter(
+        ([otherX, otherY, otherDepth]) =>
+          Math.abs(x - otherX) +
+            Math.abs(y - otherY) +
+            Math.abs(depth - otherDepth) ===
+          1,
+      ).length,
+    )
+    .sort((a, b) => a - b);
+
+  assert.deepEqual(degrees, [1, 1, 1, 3]);
 });
 
 test('four-wide I orientation has no valid fold transition', () => {

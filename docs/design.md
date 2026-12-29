@@ -126,6 +126,7 @@ Solid pieces span two boards from the moment they appear, demanding dimension-cr
 
 - **A/D movement** moves the piece's base board. Its shape and protrusion direction do not change.
 - **W/S depth movement** does not rotate or mirror the piece. Depth-0 pieces stay centered; depth-1 pieces move between front and back; depth-2 pieces start centered and move one step toward either side, with the opposite key returning them through center.
+- **XY rotation** is centered on the piece; if the result crosses an x/y board boundary, it is shifted back inside before checking collisions.
 - **Q/E folding** bends the horizontally extending part front-to-back. The folded cells are distributed across the neighboring boards in depth order, and whether they fold toward the front or the back is decided by the current direction state.
 - Folding is not deformation. The piece changes orientation, which changes how it spans the boards.
 - Folding a piece 3 cells wide gives it a depth range of 3, distributing it one cell per board across all three boards.

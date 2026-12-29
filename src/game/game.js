@@ -12,6 +12,8 @@ export const BOARD_COUNT = 3;
 export const PIECE_COLORS = ['#f5d547', '#368cff', '#42d17a', '#f04f55'];
 
 const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
+const roundHalfAwayFromZero = (value) =>
+  Math.sign(value) * Math.round(Math.abs(value));
 
 function getMaxDepth(orientation) {
   return Math.max(...orientation.cells.map(([, , depth]) => depth));
@@ -190,8 +192,27 @@ function transformActive(game, action) {
     return false;
   }
 
+  let x = game.active.x;
+  let y = game.active.y;
+  if (action.startsWith('rotate-')) {
+    const currentMaxX = Math.max(
+      ...currentOrientation.cells.map(([cellX]) => cellX),
+    );
+    const currentMaxY = Math.max(
+      ...currentOrientation.cells.map(([, cellY]) => cellY),
+    );
+    const maxX = Math.max(...orientation.cells.map(([cellX]) => cellX));
+    const maxY = Math.max(...orientation.cells.map(([, cellY]) => cellY));
+    x += roundHalfAwayFromZero((currentMaxX - maxX) / 2);
+    y += roundHalfAwayFromZero((currentMaxY - maxY) / 2);
+    x = Math.max(0, Math.min(x, GRID_WIDTH - maxX - 1));
+    y = Math.max(0, Math.min(y, GRID_HEIGHT - maxY - 1));
+  }
+
   const next = {
     ...game.active,
+    x,
+    y,
     orientationKey: orientation.key,
     cells: orientation.cells.map(([x, y, depth]) => [x, y, depth]),
     s: getDirectionForDepth(game.active.s, orientation),
