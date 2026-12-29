@@ -94,7 +94,7 @@ export function createUnfoldedBoard() {
   const heading = document.createElement('h1');
   heading.id = 'board-heading';
   heading.className = 'section-heading';
-  heading.textContent = 'TESSERECTRIS';
+  heading.textContent = '4D TETRIS';
 
   const status = document.createElement('p');
   status.className = 'board-status';
