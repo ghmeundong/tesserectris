@@ -1,0 +1,339 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { attachKeyboardInput } from '../src/input/keyboard.js';
+import {
+  BOARD_COUNT,
+  GRID_HEIGHT,
+  GRID_WIDTH,
+  clearCompletedLines,
+  createGame,
+  createGrid,
+  findLandingPath,
+  foldPiece,
+  getWorldCells,
+  holdPiece,
+  rotatePieceXY,
+  setDirection,
+} from '../src/game/game.js';
+import {
+  getBasePieceOrientation,
+  getPieceOrientations,
+  getTransformedPieceOrientation,
+} from '../src/game/piece-orientations.js';
+import { TETRA_CUBES } from '../src/game/tetra-cubes.js';
+
+function createActive(game, id, { x = 1, y = 5, w = 1, s = 1 } = {}) {
+  const definition = TETRA_CUBES.find((piece) => piece.id === id);
+  game.active = {
+    ...definition,
+    cells: definition.cells.map(([cellX, cellY, depth]) => [cellX, cellY, depth]),
+    color: '#f5d547',
+    x,
+    y,
+    w,
+    s,
+  };
+}
+
+test('branch protruding cell maps to the neighboring w board in either direction', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'branch');
+
+  const frontCells = getWorldCells(game.active, game.active);
+  assert.equal(frontCells.filter((cell) => cell.d === 0).length, 3);
+  assert.equal(frontCells.find((cell) => cell.d === 1).w, 2);
+
+  assert.equal(setDirection(game, -1), true);
+  assert.equal(game.active.s, -1);
+  const backCells = getWorldCells(game.active, game.active);
+  assert.ok(backCells.filter((cell) => cell.d === 1).every((cell) => cell.w === 1));
+  assert.ok(backCells.filter((cell) => cell.d === 0).every((cell) => cell.w === 0));
+
+  assert.equal(setDirection(game, 1), true);
+  assert.equal(game.active.s, 1);
+  assert.equal(
+    getWorldCells(game.active, game.active).find((cell) => cell.d === 1).w,
+    2,
+  );
+});
+
+test('positive z keeps the single branch cell on the reference board', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'branch', { w: 1, s: 1 });
+
+  assert.equal(setDirection(game, -1), true);
+  const referenceCells = getWorldCells(game.active, game.active).filter((cell) => cell.w === 1);
+  assert.equal(referenceCells.length, 1);
+  assert.equal(referenceCells[0].d, 1);
+});
+
+test('flat pieces stay on the current w axis and ignore W/S movement', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T', { s: 0 });
+
+  assert.equal(setDirection(game, 1), false);
+  assert.equal(setDirection(game, -1), false);
+  assert.ok(getWorldCells(game.active, game.active).every((cell) => cell.w === 1));
+});
+
+test('two-depth pieces move through the center between front and back', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T', { s: 0 });
+
+  assert.equal(foldPiece(game, 1), true);
+  assert.equal(Math.max(...game.active.cells.map(([, , depth]) => depth)), 2);
+  const centerCells = getWorldCells(game.active, game.active);
+  assert.equal(centerCells.find((cell) => cell.d === 0).w, 0);
+  assert.equal(centerCells.find((cell) => cell.d === 1).w, 1);
+  assert.equal(centerCells.find((cell) => cell.d === 2).w, 2);
+
+  assert.equal(setDirection(game, 1), true);
+  assert.equal(game.active.s, 1);
+  assert.equal(getWorldCells(game.active, game.active).find((cell) => cell.d === 0).w, 1);
+  assert.equal(setDirection(game, -1), true);
+  assert.equal(game.active.s, 0);
+  assert.equal(getWorldCells(game.active, game.active).find((cell) => cell.d === 1).w, 1);
+  assert.equal(setDirection(game, -1), true);
+  assert.equal(game.active.s, -1);
+  assert.equal(setDirection(game, 1), true);
+  assert.equal(game.active.s, 0);
+});
+
+test('spawn centers flat and two-depth pieces and keeps one-depth pieces straddling w', () => {
+  const baseT = getBasePieceOrientation('T');
+  const baseBranch = getBasePieceOrientation('branch');
+  const foldedT = getTransformedPieceOrientation('T', baseT.key, 'fold-positive');
+  const pieces = [
+    { id: 'T', orientation: baseT, direction: 0 },
+    { id: 'branch', orientation: baseBranch, direction: 1 },
+    { id: 'T', orientation: foldedT, direction: 0 },
+  ];
+
+  for (const { id, orientation, direction } of pieces) {
+    const game = createGame();
+    game.grid = createGrid();
+    createActive(game, 'I', { s: 0 });
+    game.heldPiece = {
+      id,
+      orientationKey: orientation.key,
+      cells: orientation.cells.map(([x, y, depth]) => [x, y, depth]),
+      color: '#368cff',
+    };
+
+    assert.equal(holdPiece(game), true);
+    assert.equal(game.active.s, direction);
+  }
+});
+
+test('folding a three-wide piece distributes cells across all three boards', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T');
+
+  assert.equal(foldPiece(game, 1), true);
+  const occupiedBoards = new Set(
+    getWorldCells(game.active, game.active).map((cell) => cell.w),
+  );
+  assert.deepEqual([...occupiedBoards].sort(), [0, 1, 2]);
+});
+
+test('repeated folds keep the piece reference position fixed', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T', { x: 1, y: 5 });
+  const { x, y } = game.active;
+  const w = game.active.w;
+
+  for (const direction of [1, 1, -1, -1]) {
+    assert.equal(foldPiece(game, direction), true);
+    assert.equal(game.active.x, x);
+    assert.equal(game.active.y, y);
+    assert.equal(game.active.w, w);
+  }
+});
+
+test('Q folds using the physical key even when the keyboard layout reports another character', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T');
+  let handleKeyDown;
+  let prevented = false;
+  let rendered = 0;
+  const target = {
+    addEventListener: (_type, listener) => {
+      handleKeyDown = listener;
+    },
+    removeEventListener: () => {},
+  };
+  attachKeyboardInput(game, () => {
+    rendered += 1;
+  }, target);
+
+  handleKeyDown({
+    key: 'ㅂ',
+    code: 'KeyQ',
+    repeat: false,
+    preventDefault: () => {
+      prevented = true;
+    },
+  });
+
+  assert.ok(game.active.cells.some(([, , depth]) => depth > 0));
+  assert.equal(prevented, true);
+  assert.equal(rendered, 1);
+});
+
+test('folding the four-wide I piece is cancelled without changing it', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'I', { x: 0 });
+  const before = structuredClone(game.active);
+
+  assert.equal(foldPiece(game, 1), false);
+  assert.deepEqual(game.active, before);
+  assert.equal(Math.max(...game.active.cells.map(([, , depth]) => depth)), 0);
+});
+
+test('XY rotation keeps its board position and does not drift downward', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T', { x: 1, y: 5 });
+  const original = structuredClone(game.active);
+
+  for (let turn = 0; turn < 4; turn += 1) {
+    assert.equal(rotatePieceXY(game, 1), true);
+    assert.equal(game.active.x, original.x);
+    assert.equal(game.active.y, original.y);
+  }
+  assert.deepEqual(game.active.cells, original.cells);
+
+  for (let turn = 0; turn < 4; turn += 1) {
+    assert.equal(rotatePieceXY(game, -1), true);
+    assert.equal(game.active.x, original.x);
+    assert.equal(game.active.y, original.y);
+  }
+  assert.deepEqual(game.active.cells, original.cells);
+});
+
+test('a line clears only after all five cells on all three boards are filled', () => {
+  const grid = createGrid();
+  for (let x = 0; x < GRID_WIDTH; x += 1) {
+    for (let w = 0; w < BOARD_COUNT - 1; w += 1) {
+      grid[x][0][w] = { id: 'test', color: '#f5d547' };
+    }
+  }
+
+  assert.equal(clearCompletedLines(grid), 0);
+  for (let x = 0; x < GRID_WIDTH; x += 1) {
+    grid[x][0][BOARD_COUNT - 1] = { id: 'test', color: '#368cff' };
+  }
+  assert.equal(clearCompletedLines(grid), 1);
+  for (let x = 0; x < GRID_WIDTH; x += 1) {
+    for (let w = 0; w < BOARD_COUNT; w += 1) {
+      assert.equal(grid[x][0][w], null);
+    }
+  }
+});
+
+test('grid has x, y, and w dimensions only, with 180 cells total', () => {
+  const grid = createGrid();
+
+  assert.equal(grid.length, GRID_WIDTH);
+  assert.equal(GRID_WIDTH, 5);
+  assert.equal(grid[0].length, GRID_HEIGHT);
+  assert.equal(GRID_HEIGHT, 12);
+  assert.equal(grid[0][0].length, BOARD_COUNT);
+  assert.equal(BOARD_COUNT, 3);
+  assert.equal(grid.flat(2).length, 180);
+  assert.equal(Array.isArray(grid[0][0][0]), false);
+});
+
+test('piece orientation catalog precomputes unique 3D shapes and exposed faces', () => {
+  for (const piece of TETRA_CUBES) {
+    const orientations = getPieceOrientations(piece.id);
+    const keys = new Set(orientations.map((orientation) => orientation.key));
+
+    assert.ok(orientations.length > 0);
+    assert.equal(keys.size, orientations.length);
+    for (const orientation of orientations) {
+      assert.equal(orientation.cells.length, piece.cells.length);
+      assert.equal(orientation.visibleFaces.length, piece.cells.length);
+      assert.ok(
+        Math.max(...orientation.cells.map(([, , depth]) => depth)) < BOARD_COUNT,
+      );
+
+      const occupied = new Set(
+        orientation.cells.map((cell) => cell.join(',')),
+      );
+      for (const [index, [x, y, depth]] of orientation.cells.entries()) {
+        const isEmpty = (cellX, cellY, cellDepth) =>
+          !occupied.has(`${cellX},${cellY},${cellDepth}`);
+        assert.deepEqual(orientation.visibleFaces[index], {
+          positiveX: isEmpty(x + 1, y, depth),
+          negativeX: isEmpty(x - 1, y, depth),
+          positiveY: isEmpty(x, y + 1, depth),
+          negativeY: isEmpty(x, y - 1, depth),
+          positiveDepth: isEmpty(x, y, depth + 1),
+          negativeDepth: isEmpty(x, y, depth - 1),
+        });
+      }
+
+      for (const drawOrder of Object.values(orientation.drawOrder)) {
+        assert.deepEqual(
+          [...drawOrder].sort((a, b) => a - b),
+          orientation.cells.map((_, index) => index),
+        );
+      }
+    }
+  }
+
+  const square = getBasePieceOrientation('O');
+  assert.ok(
+    square.visibleFaces.every(
+      (faces) => Object.values(faces).filter(Boolean).length === 4,
+    ),
+  );
+});
+
+test('four-wide I orientation has no valid fold transition', () => {
+  const base = getBasePieceOrientation('I');
+
+  assert.equal(
+    getTransformedPieceOrientation('I', base.key, 'fold-positive'),
+    undefined,
+  );
+  assert.equal(
+    getTransformedPieceOrientation('I', base.key, 'fold-negative'),
+    undefined,
+  );
+});
+
+test('screw direction reversal preserves its shape and keeps the preview depth layer on the reference board', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'screw-a', { w: 1, s: 1 });
+  const shape = game.active.cells.map((cell) => [...cell]);
+
+  assert.equal(setDirection(game, -1), true);
+  assert.equal(game.active.id, 'screw-a');
+  assert.deepEqual(game.active.cells, shape);
+  const cells = getWorldCells(game.active, game.active);
+  assert.ok(cells.filter((cell) => cell.d === 1).every((cell) => cell.w === 1));
+  assert.ok(cells.filter((cell) => cell.d === 0).every((cell) => cell.w === 0));
+});
+
+test('landing path returns to the target x and reference board at the lowest reachable y', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'branch', { x: 1, y: 8, w: 1, s: 1 });
+
+  const path = findLandingPath(game.grid, game.active);
+  const landing = path[path.length - 1];
+  assert.equal(landing.x, 1);
+  assert.equal(landing.w, 1);
+  assert.equal(landing.y, 0);
+});
