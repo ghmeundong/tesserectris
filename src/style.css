@@ -12,13 +12,11 @@
 }
 
 html {
-  min-width: 320px;
   min-height: 100%;
   background: #000;
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
   margin: 0;
   background: #000;
@@ -31,18 +29,26 @@ body {
 
 .game-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, min(640px, 58vw)) minmax(0, 1fr);
-  align-items: center;
-  gap: 0;
+  grid-template-columns: 300px minmax(0, 640px) 300px;
+  grid-template-areas: "controls board sidebar";
+  align-items: start;
+  justify-content: center;
+  gap: 0 56px;
   min-height: 100vh;
   max-width: 1760px;
   margin: 0 auto;
-  padding: clamp(24px, 3vw, 48px);
+  padding: clamp(12px, 2vh, 32px) clamp(24px, 3vw, 48px);
+}
+
+@media (min-width: 1101px) {
+  .game-layout {
+    align-content: center;
+  }
 }
 
 .board-area {
   display: flex;
-  grid-column: 2;
+  grid-area: board;
   min-width: 0;
   flex-direction: column;
   align-items: center;
@@ -62,8 +68,7 @@ body {
 .board-area > .section-heading,
 .board-status,
 .game-stats,
-.game-message,
-.control-hint {
+.game-message {
   width: 100%;
   margin: 8px 0;
   color: #a7a7a7;
@@ -73,8 +78,71 @@ body {
 }
 
 .board-area > .section-heading {
+  margin-top: 0;
   color: #f5f5f5;
   font-size: 24px;
+}
+
+.keyboard-guide {
+  grid-area: controls;
+  align-self: start;
+  justify-self: end;
+  width: max-content;
+  max-width: 100%;
+}
+
+.keyboard-guide-list {
+  display: grid;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keyboard-guide-item {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  gap: 10px;
+}
+
+.keyboard-guide-keys {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.keycap {
+  display: inline-flex;
+  min-width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border: 1px solid #555;
+  border-radius: 0;
+  appearance: none;
+  background: #000;
+  box-shadow: 0 2px 0 #444;
+  color: #f5f5f5;
+  cursor: pointer;
+  font: 600 11px/1 system-ui, sans-serif;
+}
+
+.keycap:focus-visible {
+  outline: 2px solid #aaa;
+  outline-offset: 3px;
+}
+
+.keycap.is-wide {
+  min-width: 68px;
+}
+
+.keyboard-guide-action {
+  color: #b8b8b8;
+  font-size: 12px;
 }
 
 .board-status {
@@ -168,14 +236,14 @@ body {
 
 .board-cell.is-ghost {
   background: var(--piece-color);
-  opacity: 0.35;
+  opacity: 0.4;
 }
 
 .game-sidebar {
   display: flex;
-  grid-column: 3;
-  justify-self: end;
-  width: min(100%, 380px);
+  grid-area: sidebar;
+  justify-self: center;
+  width: min(100%, 300px);
   min-width: 0;
   flex-direction: column;
   gap: 20px;
@@ -316,13 +384,16 @@ body {
 
   .game-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "board"
+      "controls"
+      "sidebar";
     gap: 24px;
     padding: 20px 12px;
   }
 
-  .board-area,
-  .game-sidebar {
-    grid-column: 1;
+  .keyboard-guide {
+    justify-self: center;
   }
 
   .board-matrix {
@@ -374,24 +445,24 @@ body {
     font-size: 8px;
   }
 
-  .control-hint {
-    max-width: 680px;
-  }
 }
 
 @media (min-width: 761px) and (max-width: 1100px) {
   .game-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "board"
+      "controls"
+      "sidebar";
     gap: 24px;
   }
 
-  .board-area,
-  .game-sidebar {
-    grid-column: 1;
+  .keyboard-guide {
+    justify-self: center;
   }
 
   .board-matrix {
-    transform: translateX(-48px);
+    transform: translateX(-60px);
   }
 
   .game-sidebar {
@@ -424,5 +495,15 @@ body {
 
   .mini-map {
     max-width: 220px;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1508px) {
+  .game-layout {
+    grid-template-columns:
+      minmax(0, min(300px, 19vw))
+      minmax(0, min(640px, 44vw))
+      minmax(0, min(300px, 19vw));
+    column-gap: clamp(12px, 2vw, 30px);
   }
 }

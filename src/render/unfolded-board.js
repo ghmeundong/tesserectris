@@ -168,12 +168,7 @@ export function createUnfoldedBoard() {
   message.setAttribute('aria-live', 'polite');
   message.hidden = true;
 
-  const controls = document.createElement('p');
-  controls.className = 'control-hint';
-  controls.textContent =
-    '← → Move · A / D Shift board · W / S Move depth · ↑ / ↓ Rotate · Q / E Fold · C Hold · Space Hard drop · R Restart';
-
-  section.append(heading, status, matrix, stats, message, controls);
+  section.append(heading, status, matrix, stats, message);
 
   function render(game) {
     const active = game.active;
