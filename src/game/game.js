@@ -132,7 +132,7 @@ function spawnPiece(game, piece) {
   const orientation = getOrientationForPiece(piece);
   const maxX = Math.max(...orientation.cells.map(([x]) => x));
   const maxY = Math.max(...orientation.cells.map(([, y]) => y));
-  const active = {
+  const spawn = {
     ...piece,
     orientationKey: orientation.key,
     cells: orientation.cells.map(([x, y, depth]) => [x, y, depth]),
@@ -142,12 +142,29 @@ function spawnPiece(game, piece) {
     s: getMaxDepth(orientation) === 1 ? 1 : 0,
   };
 
-  game.active = active;
-  if (!canPlace(game.grid, active, active)) {
-    game.gameOver = true;
-    return false;
+  const xPositions = Array.from({ length: GRID_WIDTH - maxX }, (_, x) => x).sort(
+    (left, right) =>
+      Math.abs(left - spawn.x) - Math.abs(right - spawn.x) || left - right,
+  );
+  const wPositions = Array.from({ length: BOARD_COUNT }, (_, offset) =>
+    modulo(spawn.w - offset, BOARD_COUNT),
+  );
+
+  for (const w of wPositions) {
+    for (let y = spawn.y; y >= 0; y -= 1) {
+      for (const x of xPositions) {
+        const candidate = { ...spawn, x, y, w };
+        if (canPlace(game.grid, candidate, candidate)) {
+          game.active = candidate;
+          return true;
+        }
+      }
+    }
   }
-  return true;
+
+  game.active = null;
+  game.gameOver = true;
+  return false;
 }
 
 function spawnNextPiece(game) {

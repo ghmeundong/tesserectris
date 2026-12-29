@@ -130,6 +130,52 @@ test('spawn centers flat and two-depth pieces and keeps one-depth pieces straddl
   }
 });
 
+test('spawn searches alternate positions on the reference w board first', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T');
+  const orientation = getBasePieceOrientation('I');
+  game.heldPiece = {
+    id: 'I',
+    orientationKey: orientation.key,
+    cells: orientation.cells.map(([x, y, depth]) => [x, y, depth]),
+    color: '#368cff',
+  };
+
+  for (let y = 0; y < GRID_HEIGHT; y += 1) {
+    game.grid[0][y][1] = { id: 'block', color: '#555' };
+  }
+
+  assert.equal(holdPiece(game), true);
+  assert.equal(game.gameOver, false);
+  assert.equal(game.active.w, 1);
+  assert.equal(game.active.x, 1);
+  assert.equal(game.active.y, 10);
+});
+
+test('spawn searches other w boards after the reference board is full', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'I', { s: 0 });
+  const orientation = getBasePieceOrientation('T');
+  game.heldPiece = {
+    id: 'T',
+    orientationKey: orientation.key,
+    cells: orientation.cells.map(([x, y, depth]) => [x, y, depth]),
+    color: '#368cff',
+  };
+
+  for (let x = 0; x < GRID_WIDTH; x += 1) {
+    for (let y = 0; y < GRID_HEIGHT; y += 1) {
+      game.grid[x][y][1] = { id: 'block', color: '#555' };
+    }
+  }
+
+  assert.equal(holdPiece(game), true);
+  assert.equal(game.gameOver, false);
+  assert.equal(game.active.w, 0);
+});
+
 test('folding a three-wide piece distributes cells across all three boards', () => {
   const game = createGame();
   game.grid = createGrid();
