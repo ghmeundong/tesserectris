@@ -108,6 +108,53 @@ export function createKeyboardGuide(statsElement) {
   mobileLayout.className = 'mobile-keyboard-layout';
   mobileLayout.setAttribute('aria-label', 'Mobile keyboard controls');
 
+  const helpButton = document.createElement('button');
+  helpButton.type = 'button';
+  helpButton.className = 'mobile-keyboard-help';
+  helpButton.textContent = '?';
+  helpButton.setAttribute('aria-label', 'Show keyboard controls');
+  helpButton.setAttribute('aria-expanded', 'false');
+
+  const helpToast = document.createElement('div');
+  helpToast.id = 'mobile-keyboard-help-toast';
+  helpToast.className = 'mobile-keyboard-help-toast';
+  helpToast.setAttribute('role', 'status');
+  helpToast.setAttribute('aria-label', 'Keyboard controls');
+  helpToast.hidden = true;
+  helpButton.setAttribute('aria-controls', helpToast.id);
+
+  const helpTitle = document.createElement('strong');
+  helpTitle.className = 'mobile-keyboard-help-title';
+  helpTitle.textContent = 'Keyboard controls';
+  const helpList = document.createElement('ul');
+  helpList.className = 'mobile-keyboard-help-list';
+
+  for (const control of CONTROLS) {
+    const item = document.createElement('li');
+    const keys = document.createElement('strong');
+    keys.textContent = control.keys.map((key) => key.label).join(' / ');
+    const action = document.createElement('span');
+    action.textContent = control.action;
+    item.append(keys, action);
+    helpList.append(item);
+  }
+  helpToast.append(helpTitle, helpList);
+
+  let helpTimeout;
+  helpButton.addEventListener('click', () => {
+    window.clearTimeout(helpTimeout);
+    const isOpen = !helpToast.hidden;
+    helpToast.hidden = isOpen;
+    helpButton.setAttribute('aria-expanded', String(!isOpen));
+
+    if (!isOpen) {
+      helpTimeout = window.setTimeout(() => {
+        helpToast.hidden = true;
+        helpButton.setAttribute('aria-expanded', 'false');
+      }, 6000);
+    }
+  });
+
   const mainCluster = document.createElement('div');
   mainCluster.className = 'mobile-keyboard-main';
 
@@ -139,7 +186,7 @@ export function createKeyboardGuide(statsElement) {
   actions.className = 'mobile-keyboard-actions';
   appendMobileRow(actions, ['c', ' ']);
 
-  mobileLayout.append(mainCluster, arrowCluster, actions);
+  mobileLayout.append(helpButton, helpToast, mainCluster, arrowCluster, actions);
   section.append(heading, list, statsElement, mobileLayout);
 
   return { element: section };
