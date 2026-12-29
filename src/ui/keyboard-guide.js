@@ -84,6 +84,66 @@ export function createKeyboardGuide() {
     list.append(item);
   }
 
-  section.append(heading, list);
+  function createMobileKey(keyLabel, key, code, action) {
+    const keycap = document.createElement('button');
+    keycap.type = 'button';
+    keycap.className = `keycap${keyLabel === 'SPACE' ? ' is-wide' : ''}`;
+    keycap.textContent = keyLabel;
+    keycap.setAttribute('aria-label', `${keyLabel}: ${action}`);
+    keycap.title = action;
+    keycap.addEventListener('click', () => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key,
+          code,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    return keycap;
+  }
+
+  const mobileLayout = document.createElement('div');
+  mobileLayout.className = 'mobile-keyboard-layout';
+  mobileLayout.setAttribute('aria-label', 'Mobile keyboard controls');
+
+  const mainCluster = document.createElement('div');
+  mainCluster.className = 'mobile-keyboard-main';
+
+  function appendMobileRow(target, rowKeys) {
+    const row = document.createElement('div');
+    row.className = 'mobile-keyboard-row';
+
+    for (const rowKey of rowKeys) {
+      const control = CONTROLS.find((candidate) =>
+        candidate.keys.some((key) => key.key === rowKey),
+      );
+      const key = control?.keys.find((candidate) => candidate.key === rowKey);
+      if (key) {
+        row.append(createMobileKey(key.label, key.key, key.code, control.action));
+      }
+    }
+    target.append(row);
+  }
+
+  appendMobileRow(mainCluster, ['q', 'w', 'e']);
+  appendMobileRow(mainCluster, ['a', 's', 'd']);
+
+  const arrowCluster = document.createElement('div');
+  arrowCluster.className = 'mobile-keyboard-arrows';
+  appendMobileRow(arrowCluster, ['ArrowUp']);
+  appendMobileRow(arrowCluster, ['ArrowLeft', 'ArrowDown', 'ArrowRight']);
+
+  const restartCluster = document.createElement('div');
+  restartCluster.className = 'mobile-keyboard-restart';
+  appendMobileRow(restartCluster, ['r']);
+
+  const actions = document.createElement('div');
+  actions.className = 'mobile-keyboard-actions';
+  appendMobileRow(actions, ['c', ' ']);
+
+  mobileLayout.append(mainCluster, restartCluster, arrowCluster, actions);
+  section.append(heading, list, mobileLayout);
   return { element: section };
 }
