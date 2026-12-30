@@ -21,6 +21,24 @@ export function getEndlessGravityIntervalMs(lineClearEvents) {
   return Math.round(Math.max(823, 1000 - (clearCount - 10) * (177 / 5)));
 }
 
+export function getLineClearScore(lineCount) {
+  const scores = [0, 250, 1125, 2813, 6750];
+  const count = Math.max(0, Math.floor(lineCount));
+  if (count <= 4) {
+    return scores[count];
+  }
+  return roundHalfAwayFromZero(800 * 2.5 * 1.5 ** (count - 1));
+}
+
+export function getComboBonus(combo) {
+  const bonuses = [0, 188, 563, 1266, 2531];
+  const count = Math.max(0, Math.floor(combo));
+  if (count <= 4) {
+    return bonuses[count];
+  }
+  return roundHalfAwayFromZero(250 * (1.5 ** count - 1) * 0.75);
+}
+
 const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
 const roundHalfAwayFromZero = (value) =>
   Math.sign(value) * Math.round(Math.abs(value));
@@ -204,6 +222,8 @@ export function createGame({ scoreEnabled = true } = {}) {
     lastCleared: 0,
     lockDeadline: null,
     lockResets: 0,
+    combo: 0,
+    foldSpin: false,
   };
   spawnNextPiece(game);
   return game;
@@ -253,6 +273,11 @@ function transformActive(game, action) {
     return false;
   }
 
+  if (action.startsWith('fold-')) {
+    game.foldSpin = true;
+  } else {
+    game.foldSpin = false;
+  }
   game.active = next;
   return true;
 }
@@ -271,6 +296,7 @@ export function movePiece(game, { dx = 0, dw = 0 }) {
     return false;
   }
 
+  game.foldSpin = false;
   game.active = next;
   return true;
 }
@@ -304,6 +330,7 @@ export function setDirection(game, direction) {
     return false;
   }
 
+  game.foldSpin = false;
   game.active = next;
   return true;
 }
@@ -408,6 +435,24 @@ export function clearCompletedLines(grid) {
   return completedRows.size;
 }
 
+export function softDrop(game) {
+  if (!game.active || game.gameOver) {
+    return false;
+  }
+
+  const next = { ...game.active, y: game.active.y - 1 };
+  if (!canPlace(game.grid, next, next)) {
+    return false;
+  }
+
+  game.active = next;
+  game.foldSpin = false;
+  if (game.scoreEnabled) {
+    game.score += 1;
+  }
+  return true;
+}
+
 export function hardDrop(game) {
   if (!game.active || game.gameOver) {
     return false;
@@ -419,7 +464,11 @@ export function hardDrop(game) {
   }
 
   const landing = { ...game.active, ...path[path.length - 1] };
+  const dropCells = Math.max(0, game.active.y - landing.y);
   lockPiece(game, landing);
+  if (game.scoreEnabled) {
+    game.score += dropCells * 2;
+  }
   return true;
 }
 
@@ -435,14 +484,29 @@ function lockPiece(game, piece) {
   game.clearedLines += game.lastCleared;
   if (game.lastCleared > 0) {
     game.lineClearEvents += 1;
-  }
-  if (game.scoreEnabled) {
-    game.score += game.lastCleared * 100;
+    game.combo += 1;
+    if (game.scoreEnabled) {
+      game.score += getLineClearScore(game.lastCleared);
+      game.score += getComboBonus(game.combo);
+      if (game.foldSpin) {
+        game.score += 2250;
+      }
+      const perfectlyClear = game.grid.every((column) =>
+        column.every((row) => row.every((cell) => cell === null)),
+      );
+      if (perfectlyClear) {
+        game.score += 18984;
+      }
+    }
+  } else {
+    game.combo = 0;
+    game.foldSpin = false;
   }
   game.active = null;
   game.canHold = true;
   game.lockDeadline = null;
   game.lockResets = 0;
+  game.foldSpin = false;
   spawnNextPiece(game);
 }
 
@@ -531,6 +595,7 @@ export function holdPiece(game) {
   game.lockDeadline = null;
   game.lockResets = 0;
   game.canHold = false;
+  game.foldSpin = false;
   return true;
 }
 

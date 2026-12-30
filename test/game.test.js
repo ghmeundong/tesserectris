@@ -14,6 +14,8 @@ import {
   findLandingPath,
   foldPiece,
   getEndlessGravityIntervalMs,
+  getComboBonus,
+  getLineClearScore,
   getWorldCells,
   hardDrop,
   holdPiece,
@@ -23,6 +25,7 @@ import {
   restartGame,
   rotatePieceXY,
   setDirection,
+  softDrop,
   tickGravity,
 } from '../src/game/game.js';
 import {
@@ -728,7 +731,36 @@ test('clearing multiple rows at once counts as one gravity speed step', () => {
   assert.equal(hardDrop(game), true);
   assert.equal(game.clearedLines, 2);
   assert.equal(game.lineClearEvents, 1);
-  assert.equal(game.score, 200);
+  assert.equal(game.score, 20297);
+});
+
+test('scoring uses documented line clear and combo values', () => {
+  assert.deepEqual(
+    [1, 2, 3, 4].map(getLineClearScore),
+    [250, 1125, 2813, 6750],
+  );
+  assert.deepEqual(
+    [1, 2, 3, 4].map(getComboBonus),
+    [188, 563, 1266, 2531],
+  );
+});
+
+test('soft drop and hard drop award points only outside practice mode', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'O');
+  const startY = game.active.y;
+  assert.equal(softDrop(game), true);
+  assert.equal(game.active.y, startY - 1);
+  assert.equal(game.score, 1);
+
+  const practice = createGame({ scoreEnabled: false });
+  practice.grid = createGrid();
+  createActive(practice, 'O');
+  assert.equal(softDrop(practice), true);
+  assert.equal(practice.score, 0);
+  assert.equal(hardDrop(practice), true);
+  assert.equal(practice.score, 0);
 });
 
 test('practice mode counts cleared lines without adding score, including after restart', () => {
