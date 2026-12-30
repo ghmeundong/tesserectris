@@ -37,6 +37,7 @@ const CONTROLS = [
   { keys: [{ label: 'C', key: 'c', code: 'KeyC' }], action: 'Hold' },
   { keys: [{ label: 'SPACE', key: ' ', code: 'Space' }], action: 'Hard drop' },
   { keys: [{ label: 'R', key: 'r', code: 'KeyR' }], action: 'Restart' },
+  { keys: [{ label: 'ESC', key: 'Escape', code: 'Escape' }], action: 'Exit to menu' },
 ];
 
 export function createKeyboardGuide(statsElement) {

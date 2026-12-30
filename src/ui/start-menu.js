@@ -1,4 +1,4 @@
-export function createStartMenu(onSelectMode) {
+export function createStartMenu(onSelectMode, onContinue) {
   const menu = document.createElement('main');
   menu.className = 'start-menu';
   menu.setAttribute('aria-labelledby', 'start-menu-title');
@@ -10,6 +10,18 @@ export function createStartMenu(onSelectMode) {
 
   const choices = document.createElement('div');
   choices.className = 'start-menu-choices';
+
+  const continueButton = document.createElement('button');
+  continueButton.type = 'button';
+  continueButton.className = 'start-menu-choice';
+  continueButton.hidden = true;
+  continueButton.addEventListener('click', onContinue);
+
+  const continueLabel = document.createElement('span');
+  continueLabel.className = 'start-menu-choice-title';
+  continueLabel.textContent = 'Continue';
+  continueButton.append(continueLabel);
+  choices.append(continueButton);
 
   const modes = [
     {
@@ -37,5 +49,10 @@ export function createStartMenu(onSelectMode) {
   }
 
   menu.append(title, choices);
-  return menu;
+  return {
+    element: menu,
+    setContinueVisible(visible) {
+      continueButton.hidden = !visible;
+    },
+  };
 }

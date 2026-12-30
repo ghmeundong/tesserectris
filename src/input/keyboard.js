@@ -12,9 +12,15 @@ function isLetterKey(event, letter) {
   return event.key.toLowerCase() === letter || event.code === `Key${letter.toUpperCase()}`;
 }
 
-export function attachKeyboardInput(game, onChange, target = document) {
+export function attachKeyboardInput(game, onChange, target = document, onExit) {
   function handleKeyDown(event) {
     if (event.repeat) {
+      return;
+    }
+
+    if (event.key === 'Escape' || event.code === 'Escape') {
+      event.preventDefault();
+      onExit?.();
       return;
     }
 

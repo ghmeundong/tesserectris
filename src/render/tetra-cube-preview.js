@@ -100,12 +100,18 @@ export function createTetraCubePreview(piece, color) {
   const minY = Math.min(...points.map(([, y]) => y));
   const maxX = Math.max(...points.map(([x]) => x));
   const maxPointY = Math.max(...points.map(([, y]) => y));
-  const offsetX = (VIEWBOX_WIDTH - (maxX - minX)) / 2 - minX;
-  const offsetY = (VIEWBOX_HEIGHT - (maxPointY - minY)) / 2 - minY;
+  const pieceWidth = maxX - minX;
+  const pieceHeight = maxPointY - minY;
+  const offsetX = (VIEWBOX_WIDTH - pieceWidth) / 2 - minX;
+  const offsetY = (VIEWBOX_HEIGHT - pieceHeight) / 2 - minY;
   const translatedOffsetX = offsetX + depthOffset * DEPTH_X;
   const translatedOffsetY = offsetY - depthOffset * DEPTH_Y;
 
-  svg.setAttribute('viewBox', `0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`);
+  svg.setAttribute(
+    'viewBox',
+    `${minX + translatedOffsetX} ${minY + translatedOffsetY} ${pieceWidth} ${pieceHeight}`,
+  );
+  svg.style.setProperty('--piece-width-ratio', String(pieceWidth / VIEWBOX_WIDTH));
   for (const cellFaces of faces) {
     svg.append(
       createFacePath(

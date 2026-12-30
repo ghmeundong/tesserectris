@@ -1,5 +1,6 @@
 /* Restored original proportions using relative units. */
 :root {
+  font-size: clamp(1rem, 1vw, 1.5rem);
   --cell-size: clamp(0.5625rem, min(1.25vw, 1.5vh), 1.5rem);
   font-family: system-ui, sans-serif;
   color: #f9fafb;
@@ -69,6 +70,10 @@ body {
   cursor: pointer;
 }
 
+.start-menu-choice[hidden] {
+  display: none;
+}
+
 .start-menu-choice:hover {
   color: #5da0ff;
 }
@@ -100,6 +105,10 @@ body {
   overflow: visible;
 }
 
+.mobile-exit-button {
+  display: none;
+}
+
 .board-area {
   display: flex;
   grid-area: board;
@@ -116,6 +125,27 @@ body {
 .game-stats,
 .game-message {
   text-align: center;
+}
+
+.game-message.is-game-over {
+  display: flex;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 20;
+  width: min(90vw, 36rem);
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.game-over-retry {
+  display: none;
 }
 
 .section-heading {
@@ -175,6 +205,11 @@ body {
   min-height: 0;
 }
 
+.keyboard-guide > .section-heading {
+  width: 100%;
+  text-align: left;
+}
+
 .keyboard-guide-list {
   display: grid;
   gap: clamp(0.25rem, 0.8vh, 0.5rem);
@@ -228,12 +263,14 @@ body {
 }
 
 .board-matrix {
+  --row-label-width: clamp(4rem, 10vw, 7rem);
+  --matrix-gap: clamp(0.125rem, 0.35vw, 0.5rem);
   display: grid;
   grid-template-columns: max-content repeat(3, max-content);
   grid-template-rows: max-content repeat(3, max-content);
   align-items: center;
   justify-content: center;
-  gap: clamp(0.125rem, 0.35vw, 0.5rem);
+  gap: var(--matrix-gap);
   max-width: 100%;
   transform: translateX(-3.75rem);
 }
@@ -275,7 +312,7 @@ body {
 }
 
 .board-row-label {
-  width: clamp(4rem, 10vw, 7rem);
+  width: var(--row-label-width);
   color: #a7a7a7;
   font-size: clamp(0.5rem, 1.3vh, 0.625rem);
   line-height: 1.3;
@@ -368,9 +405,15 @@ body {
   justify-content: center;
 }
 .piece-preview {
+  --preview-base-width: min(100%, 18.75rem);
+  --preview-base-height: clamp(3.25rem, 8vh, 6.25rem);
+  --piece-preview-scale: 1;
   display: block;
-  width: min(100%, 18.75rem);
-  height: clamp(3.25rem, 8vh, 6.25rem);
+  width: calc(
+    min(var(--preview-base-width), calc(var(--preview-base-height) * 2.619)) *
+      var(--piece-width-ratio, 1) * var(--piece-preview-scale)
+  );
+  height: auto;
   overflow: visible;
 }
 .piece-face {
@@ -397,13 +440,12 @@ body {
   min-width: 0;
 }
 .hold-preview .piece-preview {
-  width: 8.75rem;
-  height: clamp(2.25rem, 5vh, 3.375rem);
+  --preview-base-width: min(100%, 8.75rem);
+  --preview-base-height: clamp(2.25rem, 5vh, 3.375rem);
   margin-inline: auto;
 }
 .current-piece-preview .piece-preview {
-  width: min(100%, 18.75rem);
-  height: clamp(3.25rem, 8vh, 6.5rem);
+  --preview-base-height: clamp(3.25rem, 8vh, 6.5rem);
 }
 
 .mini-map-panel {
@@ -470,6 +512,58 @@ body {
     align-content: start;
     padding-top: max(2rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));
     padding-bottom: max(2rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-exit-button {
+    position: fixed;
+    top: calc(max(2rem, calc(env(safe-area-inset-top, 0px) + 0.75rem)) - 0.5rem);
+    left: max(0.5rem, env(safe-area-inset-left, 0px));
+    z-index: 10;
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.625rem;
+    border: 0;
+    background: #000;
+    color: #f5f5f5;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .mobile-exit-button svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .mobile-exit-button:focus-visible {
+    outline: 2px solid #5da0ff;
+    outline-offset: 3px;
+  }
+
+  .game-message.is-game-over .game-over-retry {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: 0;
+    background: transparent;
+    color: #f5f5f5;
+    font: 600 1rem/1.2 system-ui, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .game-over-retry:hover {
+    color: #5da0ff;
+  }
+
+  .game-over-retry:focus-visible {
+    outline: 2px solid #5da0ff;
+    outline-offset: 3px;
   }
 
   .board-area {
@@ -688,10 +782,13 @@ body {
     gap: 0.125rem;
   }
 
-  .current-piece-preview,
-  .current-piece-preview .piece-preview {
+  .current-piece-preview {
     min-height: 2.25rem;
     height: 2.25rem;
+  }
+
+  .current-piece-preview .piece-preview {
+    --preview-base-height: 2.25rem;
   }
 
   .queue-list {
@@ -700,24 +797,27 @@ body {
     margin-top: 0.125rem;
   }
 
-  .queue-item,
-  .queue-item .piece-preview {
+  .queue-item {
     min-height: 2.25rem;
     height: 2.25rem;
+  }
+
+  .queue-item .piece-preview {
+    --preview-base-height: 2.25rem;
   }
 
   .hold-panel {
     gap: 0.125rem;
   }
 
-  .hold-preview,
-  .hold-preview .piece-preview {
+  .hold-preview {
     min-height: 1.75rem;
     height: 1.75rem;
   }
 
   .hold-preview .piece-preview {
-    width: 100%;
+    --preview-base-width: min(100%, 8.75rem);
+    --preview-base-height: 1.75rem;
   }
 
   .mini-map-panel {
@@ -908,13 +1008,54 @@ body {
 }
 
 @media (min-width: 47.5625em) {
+  .game-sidebar {
+    align-self: stretch;
+    align-items: center;
+    justify-self: start;
+    text-align: center;
+    width: min(100%, 7.5rem);
+    max-width: 100%;
+  }
+
+  .piece-preview {
+    --piece-preview-scale: 1.2;
+  }
+
+  .current-piece-panel,
+  .queue-panel,
+  .hold-panel,
+  .mini-map-panel {
+    width: 100%;
+  }
+
+  .current-piece-preview,
+  .queue-item,
+  .hold-preview {
+    justify-content: center;
+  }
+
+  .hold-panel {
+    align-items: center;
+  }
+
+  .mini-map-panel {
+    align-self: stretch;
+    margin-top: auto;
+  }
+
+  .mini-map {
+    margin-inline: auto;
+  }
+
   .board-header > .section-heading {
     transform: translateY(-0.5rem);
   }
 
   .board-matrix {
     left: 0;
-    transform: translateX(-3.75rem) !important;
+    transform: translateX(
+      calc(var(--row-label-width) * -0.5 - var(--matrix-gap) * 0.5)
+    ) !important;
   }
 
   .mobile-keyboard-layout,

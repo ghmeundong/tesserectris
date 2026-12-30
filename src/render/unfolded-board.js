@@ -168,6 +168,25 @@ export function createUnfoldedBoard() {
   message.setAttribute('aria-live', 'polite');
   message.hidden = true;
 
+  const gameOverLabel = document.createElement('span');
+  gameOverLabel.textContent = 'GAME OVER';
+
+  const retryButton = document.createElement('button');
+  retryButton.type = 'button';
+  retryButton.className = 'game-over-retry';
+  retryButton.textContent = 'Retry';
+  retryButton.setAttribute('aria-label', 'Retry game');
+  retryButton.addEventListener('click', () => {
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'r',
+        code: 'KeyR',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+
   const header = document.createElement('header');
   header.className = 'board-header';
   header.append(heading, status);
@@ -249,12 +268,15 @@ export function createUnfoldedBoard() {
 
     stats.textContent = `Score ${game.score}  ·  Lines ${game.clearedLines}`;
     if (game.gameOver) {
-      message.textContent = 'Game over · Press R to restart';
+      message.classList.add('is-game-over');
+      message.replaceChildren(gameOverLabel, retryButton);
       message.hidden = false;
     } else if (game.lastCleared > 0) {
+      message.classList.remove('is-game-over');
       message.textContent = `${game.lastCleared} line(s) cleared`;
       message.hidden = false;
     } else {
+      message.classList.remove('is-game-over');
       message.textContent = '';
       message.hidden = true;
     }
