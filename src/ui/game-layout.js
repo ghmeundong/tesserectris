@@ -44,6 +44,7 @@ export function createGameLayout(onExit) {
   return {
     element: layout,
     boardTouchTarget: board.touchTarget,
+    holdTarget: sidebar.holdTarget,
     render(game) {
       board.render(game);
       sidebar.render(game);

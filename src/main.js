@@ -1,6 +1,7 @@
 import './style.css';
 import {
   createGame,
+  holdPiece,
   processLockDelay,
   refreshLockDelay,
   tickGravity,
@@ -20,6 +21,7 @@ let gravityInterval = null;
 let lockDelayInterval = null;
 let detachKeyboardInput = null;
 let detachBoardTouchInput = null;
+let detachHoldInput = null;
 let currentGame = null;
 let currentMode = null;
 let startMenu;
@@ -45,6 +47,22 @@ function showGame() {
   const handleGameChange = () => {
     refreshLockDelay(game);
     view.render(game);
+  };
+  const holdFromButton = () => {
+    if (holdPiece(game)) {
+      handleGameChange();
+    }
+  };
+  const preventSpaceFromDropping = (event) => {
+    if (event.code === 'Space' || event.key === ' ') {
+      event.stopPropagation();
+    }
+  };
+  view.holdTarget.addEventListener('click', holdFromButton);
+  view.holdTarget.addEventListener('keydown', preventSpaceFromDropping);
+  detachHoldInput = () => {
+    view.holdTarget.removeEventListener('click', holdFromButton);
+    view.holdTarget.removeEventListener('keydown', preventSpaceFromDropping);
   };
   detachKeyboardInput = attachKeyboardInput(game, handleGameChange, document, returnToMenu);
   detachBoardTouchInput = attachBoardTouchInput(
@@ -83,6 +101,8 @@ function returnToMenu() {
   detachKeyboardInput = null;
   detachBoardTouchInput?.();
   detachBoardTouchInput = null;
+  detachHoldInput?.();
+  detachHoldInput = null;
 
   if (document.fullscreenElement) {
     try {

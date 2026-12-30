@@ -11,6 +11,11 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 button {
@@ -423,10 +428,21 @@ body {
 
 .hold-panel {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 0.75rem;
   flex-direction: column;
   justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hold-panel:focus-visible {
+  outline: 2px solid #5da0ff;
+  outline-offset: 3px;
 }
 .hold-preview {
   display: flex;

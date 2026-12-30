@@ -40,16 +40,17 @@ export function createGameSidebar() {
   queue.setAttribute('aria-label', 'Next three pieces');
   queuePanel.append(queueHeading, queue);
 
-  const holdPanel = document.createElement('section');
+  const holdPanel = document.createElement('button');
+  holdPanel.type = 'button';
   holdPanel.className = 'hold-panel';
-  holdPanel.setAttribute('aria-labelledby', 'hold-heading');
+  holdPanel.setAttribute('aria-label', 'Hold piece (C)');
 
-  const holdHeading = document.createElement('h2');
+  const holdHeading = document.createElement('span');
   holdHeading.id = 'hold-heading';
   holdHeading.className = 'section-heading';
   holdHeading.textContent = 'Hold · C';
 
-  const holdPreview = document.createElement('div');
+  const holdPreview = document.createElement('span');
   holdPreview.className = 'hold-preview';
   holdPanel.append(holdHeading, holdPreview);
 
@@ -72,5 +73,5 @@ export function createGameSidebar() {
     miniMap.render(game);
   }
 
-  return { element: sidebar, render };
+  return { element: sidebar, holdTarget: holdPanel, render };
 }
