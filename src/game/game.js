@@ -13,6 +13,14 @@ export const PIECE_COLORS = ['#f5d547', '#368cff', '#42d17a', '#f04f55'];
 export const LOCK_DELAY_MS = 500;
 export const MAX_LOCK_RESETS = 15;
 
+export function getEndlessGravityIntervalMs(lineClearEvents) {
+  const clearCount = Math.max(0, Math.floor(lineClearEvents));
+  if (clearCount <= 10) {
+    return 2000 - clearCount * 100;
+  }
+  return Math.round(Math.max(823, 1000 - (clearCount - 10) * (177 / 5)));
+}
+
 const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
 const roundHalfAwayFromZero = (value) =>
   Math.sign(value) * Math.round(Math.abs(value));
@@ -181,7 +189,7 @@ function spawnNextPiece(game) {
   return spawnPiece(game, next);
 }
 
-export function createGame() {
+export function createGame({ scoreEnabled = true } = {}) {
   const game = {
     grid: createGrid(),
     queue: createInitialQueue(),
@@ -189,7 +197,9 @@ export function createGame() {
     heldPiece: null,
     canHold: true,
     score: 0,
+    scoreEnabled,
     clearedLines: 0,
+    lineClearEvents: 0,
     gameOver: false,
     lastCleared: 0,
     lockDeadline: null,
@@ -423,7 +433,12 @@ function lockPiece(game, piece) {
 
   game.lastCleared = clearCompletedLines(game.grid);
   game.clearedLines += game.lastCleared;
-  game.score += game.lastCleared * 100;
+  if (game.lastCleared > 0) {
+    game.lineClearEvents += 1;
+  }
+  if (game.scoreEnabled) {
+    game.score += game.lastCleared * 100;
+  }
   game.active = null;
   game.canHold = true;
   game.lockDeadline = null;
@@ -520,6 +535,6 @@ export function holdPiece(game) {
 }
 
 export function restartGame(game) {
-  const fresh = createGame();
+  const fresh = createGame({ scoreEnabled: game.scoreEnabled });
   Object.assign(game, fresh);
 }

@@ -1,6 +1,7 @@
 import './style.css';
 import {
   createGame,
+  getEndlessGravityIntervalMs,
   holdPiece,
   processLockDelay,
   refreshLockDelay,
@@ -44,8 +45,21 @@ function showGame() {
   isGameActive = true;
   app.replaceChildren(view.element);
   view.render(game);
+  let scheduledLineClearEvents = game.lineClearEvents;
+  let scheduleGravity = null;
+  const rescheduleGravityAfterClear = () => {
+    if (
+      scheduleGravity &&
+      currentMode === 'endless' &&
+      scheduledLineClearEvents !== game.lineClearEvents
+    ) {
+      scheduledLineClearEvents = game.lineClearEvents;
+      scheduleGravity();
+    }
+  };
   const handleGameChange = () => {
     refreshLockDelay(game);
+    rescheduleGravityAfterClear();
     view.render(game);
   };
   const holdFromButton = () => {
@@ -71,15 +85,29 @@ function showGame() {
     view.boardTouchTarget,
   );
 
-  if (currentMode === 'real') {
-    gravityInterval = window.setInterval(() => {
-      if (tickGravity(game)) {
-        view.render(game);
+  if (currentMode === 'real' || currentMode === 'endless') {
+    scheduleGravity = () => {
+      if (gravityInterval !== null) {
+        window.clearTimeout(gravityInterval);
       }
-    }, 1000);
+      const intervalMs =
+        currentMode === 'endless'
+          ? getEndlessGravityIntervalMs(game.lineClearEvents)
+          : 1200;
+      gravityInterval = window.setTimeout(() => {
+        gravityInterval = null;
+        if (tickGravity(game)) {
+          view.render(game);
+        }
+        scheduledLineClearEvents = game.lineClearEvents;
+        scheduleGravity();
+      }, intervalMs);
+    };
+    scheduleGravity();
 
     lockDelayInterval = window.setInterval(() => {
       if (processLockDelay(game)) {
+        rescheduleGravityAfterClear();
         view.render(game);
       }
     }, 50);
@@ -90,7 +118,7 @@ function returnToMenu() {
   isGameActive = false;
 
   if (gravityInterval !== null) {
-    window.clearInterval(gravityInterval);
+    window.clearTimeout(gravityInterval);
     gravityInterval = null;
   }
   if (lockDelayInterval !== null) {
@@ -126,8 +154,8 @@ const view = createGameLayout(returnToMenu);
 startMenu = createStartMenu(
   (mode) => {
     requestGameFullscreen();
-    currentGame = createGame();
     currentMode = mode;
+    currentGame = createGame({ scoreEnabled: mode !== 'practice' });
     startMenu.setContinueVisible(false);
     showGame();
   },

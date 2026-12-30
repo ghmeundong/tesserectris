@@ -13,11 +13,14 @@ import {
   createGrid,
   findLandingPath,
   foldPiece,
+  getEndlessGravityIntervalMs,
   getWorldCells,
+  hardDrop,
   holdPiece,
   movePiece,
   processLockDelay,
   refreshLockDelay,
+  restartGame,
   rotatePieceXY,
   setDirection,
   tickGravity,
@@ -41,6 +44,37 @@ function createActive(game, id, { x = 1, y = 5, w = 1, s = 1 } = {}) {
     w,
     s,
   };
+}
+
+function createTwoRowClearGame(scoreEnabled = true) {
+  const game = createGame({ scoreEnabled });
+  game.grid = createGrid();
+
+  for (const y of [0, 1]) {
+    for (let x = 0; x < GRID_WIDTH; x += 1) {
+      for (let w = 0; w < BOARD_COUNT; w += 1) {
+        if (!(x < 2 && w === 0)) {
+          game.grid[x][y][w] = { id: 'test', color: '#555' };
+        }
+      }
+    }
+  }
+
+  game.active = {
+    id: 'test-square',
+    cells: [
+      [0, 0, 0],
+      [1, 0, 0],
+      [0, 1, 0],
+      [1, 1, 0],
+    ],
+    color: '#f5d547',
+    x: 0,
+    y: 0,
+    w: 0,
+    s: 1,
+  };
+  return game;
 }
 
 test('branch protruding cell maps to the neighboring w board in either direction', () => {
@@ -680,6 +714,32 @@ test('a line clears only after all five cells on all three boards are filled', (
       assert.equal(grid[x][0][w], null);
     }
   }
+});
+
+test('endless gravity slows with clear events and stops increasing after fifteen', () => {
+  assert.equal(getEndlessGravityIntervalMs(0), 2000);
+  assert.equal(getEndlessGravityIntervalMs(10), 1000);
+  assert.equal(getEndlessGravityIntervalMs(15), 823);
+  assert.equal(getEndlessGravityIntervalMs(20), 823);
+});
+
+test('clearing multiple rows at once counts as one gravity speed step', () => {
+  const game = createTwoRowClearGame();
+  assert.equal(hardDrop(game), true);
+  assert.equal(game.clearedLines, 2);
+  assert.equal(game.lineClearEvents, 1);
+  assert.equal(game.score, 200);
+});
+
+test('practice mode counts cleared lines without adding score, including after restart', () => {
+  const game = createTwoRowClearGame(false);
+  assert.equal(hardDrop(game), true);
+  assert.equal(game.clearedLines, 2);
+  assert.equal(game.score, 0);
+
+  restartGame(game);
+  assert.equal(game.scoreEnabled, false);
+  assert.equal(game.score, 0);
 });
 
 test('grid has x, y, and w dimensions only, with 180 cells total', () => {

@@ -32,6 +32,10 @@ export function createStartMenu(onSelectMode, onContinue) {
       id: 'real',
       title: 'Classic Mode',
     },
+    {
+      id: 'endless',
+      title: 'Endless Mode',
+    },
   ];
 
   for (const mode of modes) {
