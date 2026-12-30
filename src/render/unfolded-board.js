@@ -282,5 +282,5 @@ export function createUnfoldedBoard() {
     }
   }
 
-  return { element: section, statsElement: stats, render };
+  return { element: section, touchTarget: matrix, statsElement: stats, render };
 }

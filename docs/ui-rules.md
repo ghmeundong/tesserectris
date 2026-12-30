@@ -19,6 +19,7 @@ Keep the board and controls readable across screen sizes and input methods. Pref
 - Align the desktop sidebar and minimap to the side facing the board, so empty container space does not enlarge the visual gap.
 - Keep the desktop right sidebar the same width as the minimap and center its contents within that width. Scale cropped piece previews up modestly on desktop to use the surrounding whitespace.
 - Mobile prioritizes the board and piece information, with controls near the bottom. Touch controls should remain easy to tap.
+- On the mobile board, horizontal swipes move the active piece along X and repeat every 140 ms while held. Upward swipes rotate it clockwise, downward swipes hard-drop it, and taps on a board select its W column and Z direction. Tapping the active piece on the focused reference board yaws it clockwise; horizontal drags yaw it in the drag direction, while vertical drags move it along Z (up is negative, down is positive).
 - Keep the minimap at the bottom of the right sidebar on both desktop and mobile.
 - Prevent essential controls and current-piece information from being clipped on small screens. Account for safe areas and available vertical space.
 

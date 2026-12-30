@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { attachKeyboardInput } from '../src/input/keyboard.js';
+import { attachBoardTouchInput } from '../src/input/board-touch.js';
 import {
   BOARD_COUNT,
   GRID_HEIGHT,
@@ -321,6 +322,193 @@ test('Escape returns to the menu without changing the game state', () => {
   assert.equal(prevented, true);
   assert.equal(rendered, 0);
   assert.equal(exited, 1);
+});
+
+test('board swipes move X, rotate clockwise, hard-drop, and taps select W', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T');
+  const handlers = new Map();
+  let rendered = 0;
+  let targetW = 2;
+  let targetRow = 1;
+  const matrix = {
+    ownerDocument: {
+      elementFromPoint: () => ({
+        closest: () => ({ dataset: { w: String(targetW), row: String(targetRow) } }),
+      }),
+    },
+    addEventListener: (type, listener) => handlers.set(type, listener),
+    removeEventListener: () => {},
+    setPointerCapture: () => {},
+  };
+  attachBoardTouchInput(game, () => {
+    rendered += 1;
+  }, matrix);
+
+  function touch(type, pointerId, x, y) {
+    handlers.get(type)({
+      pointerType: 'touch',
+      isPrimary: true,
+      pointerId,
+      clientX: x,
+      clientY: y,
+      target: { closest: () => null },
+      preventDefault() {},
+    });
+  }
+
+  touch('pointerdown', 1, 100, 100);
+  touch('pointerup', 1, 140, 100);
+  assert.equal(game.active.x, 2);
+
+  const cellsBeforeRotation = structuredClone(game.active.cells);
+  touch('pointerdown', 2, 100, 100);
+  touch('pointerup', 2, 100, 60);
+  assert.notDeepEqual(game.active.cells, cellsBeforeRotation);
+
+  touch('pointerdown', 3, 100, 100);
+  touch('pointerup', 3, 100, 140);
+  assert.ok(game.grid.some((column) => column.some((row) => row.some(Boolean))));
+
+  createActive(game, 'branch', { w: 1, s: 1 });
+  targetRow = 0;
+  touch('pointerdown', 4, 100, 100);
+  touch('pointerup', 4, 100, 100);
+  assert.equal(game.active.w, 2);
+  assert.equal(game.active.s, 1);
+
+  targetRow = 2;
+  touch('pointerdown', 5, 100, 100);
+  touch('pointerup', 5, 100, 100);
+  assert.equal(game.active.s, -1);
+  assert.equal(rendered, 5);
+});
+
+test('holding a horizontal swipe repeats X movement until release', async () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T', { x: 0 });
+  const handlers = new Map();
+  let rendered = 0;
+  const matrix = {
+    ownerDocument: { elementFromPoint: () => null },
+    addEventListener: (type, listener) => handlers.set(type, listener),
+    removeEventListener: () => {},
+    setPointerCapture: () => {},
+  };
+  attachBoardTouchInput(game, () => {
+    rendered += 1;
+  }, matrix);
+
+  function touch(type, x) {
+    handlers.get(type)({
+      pointerType: 'touch',
+      isPrimary: true,
+      pointerId: 1,
+      clientX: x,
+      clientY: 100,
+      target: { closest: () => null },
+      preventDefault() {},
+    });
+  }
+
+  touch('pointerdown', 100);
+  touch('pointermove', 130);
+  assert.equal(game.active.x, 1);
+  await new Promise((resolve) => setTimeout(resolve, 330));
+  assert.equal(game.active.x, 2);
+
+  touch('pointerup', 130);
+  const xAfterRelease = game.active.x;
+  await new Promise((resolve) => setTimeout(resolve, 170));
+  assert.equal(game.active.x, xAfterRelease);
+  assert.ok(rendered >= 2);
+});
+
+test('touching the active piece yaws it and vertical drags move it along Z', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'branch', { s: -1 });
+  const handlers = new Map();
+  let rendered = 0;
+  const activeCell = {
+    closest: (selector) =>
+      selector ===
+      '.board-panel.is-reference .board-cell.is-current-piece, .board-panel.is-reference .board-cell.is-protruding'
+        ? activeCell
+        : null,
+  };
+  const tapBoard = { dataset: { w: '1', row: '2' } };
+  const matrix = {
+    ownerDocument: {
+      elementFromPoint: () => ({
+        closest: (selector) =>
+          selector === '.board-panel[data-w], .board-column-label[data-w]'
+            ? tapBoard
+            : null,
+      }),
+    },
+    addEventListener: (type, listener) => handlers.set(type, listener),
+    removeEventListener: () => {},
+    setPointerCapture: () => {},
+  };
+  attachBoardTouchInput(game, () => {
+    rendered += 1;
+  }, matrix);
+
+  function touch(type, pointerId, x, y) {
+    handlers.get(type)({
+      pointerType: 'touch',
+      isPrimary: true,
+      pointerId,
+      clientX: x,
+      clientY: y,
+      target: activeCell,
+      preventDefault() {},
+    });
+  }
+
+  const originalCells = structuredClone(game.active.cells);
+  touch('pointerdown', 1, 100, 100);
+  touch('pointerup', 1, 100, 100);
+  assert.notDeepEqual(game.active.cells, originalCells);
+
+  touch('pointerdown', 2, 100, 100);
+  touch('pointerup', 2, 60, 100);
+  assert.deepEqual(game.active.cells, originalCells);
+
+  touch('pointerdown', 3, 100, 100);
+  touch('pointerup', 3, 100, 60);
+  assert.equal(game.active.s, 1);
+
+  touch('pointerdown', 4, 100, 100);
+  touch('pointerup', 4, 100, 140);
+  assert.equal(game.active.s, -1);
+
+  const cellsBeforeProjectedTap = structuredClone(game.active.cells);
+  const projectedCell = { closest: () => null };
+  handlers.get('pointerdown')({
+    pointerType: 'touch',
+    isPrimary: true,
+    pointerId: 5,
+    clientX: 100,
+    clientY: 100,
+    target: projectedCell,
+    preventDefault() {},
+  });
+  handlers.get('pointerup')({
+    pointerType: 'touch',
+    isPrimary: true,
+    pointerId: 5,
+    clientX: 100,
+    clientY: 100,
+    target: projectedCell,
+    preventDefault() {},
+  });
+  assert.equal(game.active.s, -1);
+  assert.deepEqual(game.active.cells, cellsBeforeProjectedTap);
+  assert.equal(rendered, 4);
 });
 
 test('folding the four-wide I piece is cancelled without changing it', () => {

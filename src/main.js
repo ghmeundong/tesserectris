@@ -6,6 +6,7 @@ import {
   tickGravity,
 } from './game/game.js';
 import { attachKeyboardInput } from './input/keyboard.js';
+import { attachBoardTouchInput } from './input/board-touch.js';
 import { createGameLayout } from './ui/game-layout.js';
 import { createStartMenu } from './ui/start-menu.js';
 
@@ -18,6 +19,7 @@ if (!app) {
 let gravityInterval = null;
 let lockDelayInterval = null;
 let detachKeyboardInput = null;
+let detachBoardTouchInput = null;
 let currentGame = null;
 let currentMode = null;
 let startMenu;
@@ -40,10 +42,16 @@ function showGame() {
   isGameActive = true;
   app.replaceChildren(view.element);
   view.render(game);
-  detachKeyboardInput = attachKeyboardInput(game, () => {
+  const handleGameChange = () => {
     refreshLockDelay(game);
     view.render(game);
-  }, document, returnToMenu);
+  };
+  detachKeyboardInput = attachKeyboardInput(game, handleGameChange, document, returnToMenu);
+  detachBoardTouchInput = attachBoardTouchInput(
+    game,
+    handleGameChange,
+    view.boardTouchTarget,
+  );
 
   if (currentMode === 'real') {
     gravityInterval = window.setInterval(() => {
@@ -73,6 +81,8 @@ function returnToMenu() {
   }
   detachKeyboardInput?.();
   detachKeyboardInput = null;
+  detachBoardTouchInput?.();
+  detachBoardTouchInput = null;
 
   if (document.fullscreenElement) {
     try {
