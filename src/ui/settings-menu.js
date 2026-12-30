@@ -210,8 +210,22 @@ export function createSettingsMenu(initialSettings, onBack) {
   backButton.type = 'button';
   backButton.className = 'settings-button settings-button-primary';
   backButton.textContent = 'Back';
-  backButton.addEventListener('click', () => {
+  let isClosed = false;
+  const closeMenu = () => {
+    if (isClosed) return;
+    isClosed = true;
+    document.removeEventListener('keydown', handleKeyDown);
     onBack(settings);
+  };
+  const handleKeyDown = (event) => {
+    if (event.key !== 'Escape' && event.code !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenu();
+  };
+  document.addEventListener('keydown', handleKeyDown);
+  backButton.addEventListener('click', () => {
+    closeMenu();
   });
   actions.append(backButton, resetButton);
 

@@ -1,4 +1,5 @@
 import { findLandingPath, getWorldCells } from '../game/game.js';
+import { dispatchVirtualKey } from '../input/keyboard.js';
 
 const BOARD_COUNT = 3;
 const BOARD_WIDTH = 5;
@@ -177,14 +178,7 @@ export function createUnfoldedBoard() {
   retryButton.textContent = 'Retry';
   retryButton.setAttribute('aria-label', 'Retry game');
   retryButton.addEventListener('click', () => {
-    document.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: 'r',
-        code: 'KeyR',
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
+    dispatchVirtualKey(document, 'r', 'KeyR');
   });
 
   const header = document.createElement('header');

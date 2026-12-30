@@ -1,3 +1,5 @@
+import { dispatchVirtualKey } from '../input/keyboard.js';
+
 const CONTROLS = [
   {
     keys: [
@@ -57,7 +59,12 @@ function createGuideKey(code) {
   };
   return {
     label: labels[code] ?? (code?.startsWith('Key') ? code.slice(3) : code),
-    key: code === 'Space' ? ' ' : code,
+    key:
+      code === 'Space'
+        ? ' '
+        : code?.startsWith('Key')
+          ? code.slice(3).toLowerCase()
+          : code,
     code,
   };
 }
@@ -140,14 +147,7 @@ export function createKeyboardGuide(statsElement, settings = null) {
       keycap.textContent = key.label;
       keycap.setAttribute('aria-label', `${key.label}: ${control.action}`);
       keycap.addEventListener('click', () => {
-        document.dispatchEvent(
-          new KeyboardEvent('keydown', {
-            key: key.key,
-            code: key.code,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
+        dispatchVirtualKey(document, key.key, key.code);
       });
       keys.append(keycap);
     }
@@ -167,14 +167,7 @@ export function createKeyboardGuide(statsElement, settings = null) {
     keycap.setAttribute('aria-label', `${keyLabel}: ${action}`);
     keycap.title = action;
     keycap.addEventListener('click', () => {
-      document.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key,
-          code,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      dispatchVirtualKey(document, key, code);
     });
     return keycap;
   }

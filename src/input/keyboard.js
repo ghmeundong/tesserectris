@@ -12,6 +12,19 @@ function isLetterKey(event, letter) {
   return event.key.toLowerCase() === letter || event.code === `Key${letter.toUpperCase()}`;
 }
 
+export function dispatchVirtualKey(target, key, code) {
+  for (const type of ['keydown', 'keyup']) {
+    target.dispatchEvent(
+      new KeyboardEvent(type, {
+        key,
+        code,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }
+}
+
 export function attachKeyboardInput(
   game,
   onChange,
