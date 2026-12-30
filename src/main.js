@@ -10,6 +10,7 @@ import {
 import { attachKeyboardInput } from './input/keyboard.js';
 import { attachBoardTouchInput } from './input/board-touch.js';
 import { createGameLayout } from './ui/game-layout.js';
+import { loadHighScores, recordHighScore } from './ui/high-scores.js';
 import { createStartMenu } from './ui/start-menu.js';
 
 const app = document.querySelector('#app');
@@ -42,9 +43,19 @@ function showGame() {
   }
 
   const game = currentGame;
+  const gameMode = currentMode;
   isGameActive = true;
   app.replaceChildren(view.element);
-  view.render(game);
+  const renderGame = () => {
+    if (game.gameOver && gameMode !== 'practice') {
+      startMenu.setHighScore(
+        gameMode,
+        recordHighScore(gameMode, game.score),
+      );
+    }
+    view.render(game);
+  };
+  renderGame();
   let scheduledLineClearEvents = game.lineClearEvents;
   let scheduleGravity = null;
   const rescheduleGravityAfterClear = () => {
@@ -60,7 +71,7 @@ function showGame() {
   const handleGameChange = () => {
     refreshLockDelay(game);
     rescheduleGravityAfterClear();
-    view.render(game);
+    renderGame();
   };
   const holdFromButton = () => {
     if (holdPiece(game)) {
@@ -97,7 +108,7 @@ function showGame() {
       gravityInterval = window.setTimeout(() => {
         gravityInterval = null;
         if (tickGravity(game)) {
-          view.render(game);
+          renderGame();
         }
         scheduledLineClearEvents = game.lineClearEvents;
         scheduleGravity();
@@ -108,7 +119,7 @@ function showGame() {
     lockDelayInterval = window.setInterval(() => {
       if (processLockDelay(game)) {
         rescheduleGravityAfterClear();
-        view.render(game);
+        renderGame();
       }
     }, 50);
   }
@@ -163,6 +174,7 @@ startMenu = createStartMenu(
     requestGameFullscreen();
     showGame();
   },
+  loadHighScores(),
 );
 
 app.replaceChildren(startMenu.element);

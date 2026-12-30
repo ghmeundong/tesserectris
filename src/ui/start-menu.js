@@ -1,4 +1,4 @@
-export function createStartMenu(onSelectMode, onContinue) {
+export function createStartMenu(onSelectMode, onContinue, highScores = {}) {
   const menu = document.createElement('main');
   menu.className = 'start-menu';
   menu.setAttribute('aria-labelledby', 'start-menu-title');
@@ -10,6 +10,7 @@ export function createStartMenu(onSelectMode, onContinue) {
 
   const choices = document.createElement('div');
   choices.className = 'start-menu-choices';
+  const highScoreLabels = new Map();
 
   const continueButton = document.createElement('button');
   continueButton.type = 'button';
@@ -48,8 +49,17 @@ export function createStartMenu(onSelectMode, onContinue) {
     label.className = 'start-menu-choice-title';
     label.textContent = mode.title;
 
-    button.append(label);
+    const highScore = document.createElement('span');
+    highScore.className = 'start-menu-high-score';
+    const score = highScores[mode.id];
+    highScore.hidden = score === undefined;
+    if (score !== undefined) {
+      highScore.textContent = `Highest score: ${score}`;
+    }
+
+    button.append(label, highScore);
     choices.append(button);
+    highScoreLabels.set(mode.id, highScore);
   }
 
   menu.append(title, choices);
@@ -57,6 +67,14 @@ export function createStartMenu(onSelectMode, onContinue) {
     element: menu,
     setContinueVisible(visible) {
       continueButton.hidden = !visible;
+    },
+    setHighScore(mode, score) {
+      const label = highScoreLabels.get(mode);
+      if (!label) {
+        throw new RangeError(`Unknown game mode: ${mode}`);
+      }
+      label.textContent = `Highest score: ${score}`;
+      label.hidden = false;
     },
   };
 }

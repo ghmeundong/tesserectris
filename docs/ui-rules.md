@@ -19,6 +19,7 @@ Keep the board and controls readable across screen sizes and input methods. Pref
 - Align the desktop sidebar and minimap to the side facing the board, so empty container space does not enlarge the visual gap.
 - Keep the desktop right sidebar the same width as the minimap and center its contents within that width. Scale cropped piece previews up modestly on desktop to use the surrounding whitespace.
 - Mobile prioritizes the board and piece information, with controls near the bottom. Touch controls should remain easy to tap.
+- Show Classic and Endless high scores beneath their menu choices only after a game-over record exists; do not show a Practice high score.
 - On the mobile board, horizontal swipes move the active piece along X and repeat every 140 ms while held; changing direction while dragging reverses movement without lifting. Upward swipes rotate clockwise immediately. A downward hard-drop waits for release and is canceled if the drag changes direction. Taps on a board select its W column and Z direction. Taps within one cell of an active cell count as touching the piece only within the focused reference board; horizontal drags yaw it in the drag direction, while vertical drags move it along Z (up is negative, down is positive).
 - Keep the minimap at the bottom of the right sidebar on both desktop and mobile.
 - The mobile `?` help should explain touch gestures as well as keyboard controls and stay synchronized with the board behavior. Layer it above the current, queue, and hold previews but below the minimap.
