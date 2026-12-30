@@ -8,6 +8,7 @@ import {
 } from '../game/game.js';
 
 const SWIPE_THRESHOLD = 24;
+const DROP_CANCEL_THRESHOLD = 12;
 const MOVE_REPEAT_INTERVAL_MS = 140;
 const ACTIVE_PIECE_SELECTOR =
   '.board-panel.is-reference .board-cell.is-current-piece, .board-panel.is-reference .board-cell.is-protruding';
@@ -61,6 +62,45 @@ export function attachBoardTouchInput(game, onChange, matrix) {
     }
   }
 
+  function applyVerticalSwipe(direction) {
+    const changed = direction < 0 ? rotatePieceXY(game, 1) : hardDrop(game);
+    if (changed) {
+      onChange();
+    }
+  }
+
+  function startHorizontalMove(pointer, direction) {
+    clearRepeatTimer(pointer);
+    pointer.action = { axis: 'x', direction };
+    if (!movePiece(game, { dx: direction })) {
+      return;
+    }
+    onChange();
+    pointer.repeatTimer = globalThis.setInterval(() => {
+      if (
+        activePointer !== pointer ||
+        !game.active ||
+        game.gameOver ||
+        !movePiece(game, { dx: direction })
+      ) {
+        clearRepeatTimer(pointer);
+        return;
+      }
+      onChange();
+    }, MOVE_REPEAT_INTERVAL_MS);
+  }
+
+  function setVerticalIntent(pointer, direction) {
+    clearRepeatTimer(pointer);
+    if (!pointer.action && direction > 0) {
+      pointer.startedDownward = true;
+    }
+    pointer.action = { axis: 'y', direction };
+    if (direction < 0 && !pointer.startedDownward) {
+      applyVerticalSwipe(direction);
+    }
+  }
+
   function handlePointerDown(event) {
     if (event.pointerType !== 'touch' || !event.isPrimary) {
       return;
@@ -70,8 +110,14 @@ export function attachBoardTouchInput(game, onChange, matrix) {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      pendingX: 0,
+      pendingY: 0,
       startedOnPiece: Boolean(event.target?.closest(ACTIVE_PIECE_SELECTOR)),
-      gesture: null,
+      action: null,
+      startedDownward: false,
+      dropCanceled: false,
       repeatTimer: null,
     };
     event.preventDefault();
@@ -80,43 +126,60 @@ export function attachBoardTouchInput(game, onChange, matrix) {
 
   function handlePointerMove(event) {
     const pointer = activePointer;
+    if (!pointer || event.pointerId !== pointer.id || pointer.startedOnPiece) {
+      return;
+    }
+
+    pointer.pendingX += event.clientX - pointer.lastX;
+    pointer.pendingY += event.clientY - pointer.lastY;
+    pointer.lastX = event.clientX;
+    pointer.lastY = event.clientY;
+
+    const absX = Math.abs(pointer.pendingX);
+    const absY = Math.abs(pointer.pendingY);
     if (
-      !pointer ||
-      event.pointerId !== pointer.id ||
-      pointer.startedOnPiece ||
-      pointer.gesture
+      pointer.action?.axis === 'y' &&
+      pointer.action.direction > 0 &&
+      (absX >= DROP_CANCEL_THRESHOLD ||
+        pointer.pendingY <= -DROP_CANCEL_THRESHOLD)
+    ) {
+      pointer.dropCanceled = true;
+    }
+    if (Math.max(absX, absY) < SWIPE_THRESHOLD) {
+      return;
+    }
+
+    const axis = absX >= absY ? 'x' : 'y';
+    const direction =
+      axis === 'x'
+        ? pointer.pendingX < 0
+          ? -1
+          : 1
+        : pointer.pendingY < 0
+          ? -1
+          : 1;
+    pointer.pendingX = 0;
+    pointer.pendingY = 0;
+
+    if (
+      pointer.action?.axis === axis &&
+      pointer.action.direction === direction
     ) {
       return;
     }
 
-    const deltaX = event.clientX - pointer.x;
-    const deltaY = event.clientY - pointer.y;
-    if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < SWIPE_THRESHOLD) {
-      return;
+    if (
+      pointer.action?.axis === 'y' &&
+      pointer.action.direction > 0
+    ) {
+      pointer.dropCanceled = true;
     }
 
-    pointer.gesture = 'swipe';
-    if (Math.abs(deltaX) < Math.abs(deltaY)) {
-      const changed =
-        deltaY < 0 ? rotatePieceXY(game, 1) : hardDrop(game);
-      if (changed) {
-        onChange();
-      }
-      return;
+    if (axis === 'x') {
+      startHorizontalMove(pointer, direction);
+    } else {
+      setVerticalIntent(pointer, direction);
     }
-
-    const direction = deltaX < 0 ? -1 : 1;
-    if (!movePiece(game, { dx: direction })) {
-      return;
-    }
-    onChange();
-    pointer.repeatTimer = globalThis.setInterval(() => {
-      if (activePointer !== pointer || !movePiece(game, { dx: direction })) {
-        clearRepeatTimer(pointer);
-        return;
-      }
-      onChange();
-    }, MOVE_REPEAT_INTERVAL_MS);
   }
 
   function handlePointerUp(event) {
@@ -133,7 +196,16 @@ export function attachBoardTouchInput(game, onChange, matrix) {
     if (!game.active || game.gameOver) {
       return;
     }
-    if (pointer.gesture) {
+    if (pointer.action) {
+      if (
+        pointer.action.axis === 'y' &&
+        pointer.action.direction > 0 &&
+        !pointer.dropCanceled &&
+        Math.abs(deltaY) >= SWIPE_THRESHOLD &&
+        Math.abs(deltaY) > Math.abs(deltaX)
+      ) {
+        applyVerticalSwipe(deltaY < 0 ? -1 : 1);
+      }
       return;
     }
 

@@ -364,8 +364,9 @@ test('board swipes move X, rotate clockwise, hard-drop, and taps select W', () =
 
   const cellsBeforeRotation = structuredClone(game.active.cells);
   touch('pointerdown', 2, 100, 100);
-  touch('pointerup', 2, 100, 60);
+  touch('pointermove', 2, 100, 60);
   assert.notDeepEqual(game.active.cells, cellsBeforeRotation);
+  touch('pointerup', 2, 100, 60);
 
   touch('pointerdown', 3, 100, 100);
   touch('pointerup', 3, 100, 140);
@@ -385,7 +386,7 @@ test('board swipes move X, rotate clockwise, hard-drop, and taps select W', () =
   assert.equal(rendered, 5);
 });
 
-test('holding a horizontal swipe repeats X movement until release', async () => {
+test('held horizontal swipes repeat and recognize direction changes', async () => {
   const game = createGame();
   game.grid = createGrid();
   createActive(game, 'T', { x: 0 });
@@ -419,11 +420,56 @@ test('holding a horizontal swipe repeats X movement until release', async () => 
   await new Promise((resolve) => setTimeout(resolve, 330));
   assert.equal(game.active.x, 2);
 
-  touch('pointerup', 130);
+  touch('pointermove', 100);
+  assert.equal(game.active.x, 1);
+  touch('pointerup', 100);
   const xAfterRelease = game.active.x;
   await new Promise((resolve) => setTimeout(resolve, 170));
   assert.equal(game.active.x, xAfterRelease);
   assert.ok(rendered >= 2);
+});
+
+test('a downward general drag only hard-drops on release and can be canceled', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T');
+  const handlers = new Map();
+  const matrix = {
+    ownerDocument: { elementFromPoint: () => null },
+    addEventListener: (type, listener) => handlers.set(type, listener),
+    removeEventListener: () => {},
+    setPointerCapture: () => {},
+  };
+  attachBoardTouchInput(game, () => {}, matrix);
+
+  function touch(type, pointerId, y) {
+    handlers.get(type)({
+      pointerType: 'touch',
+      isPrimary: true,
+      pointerId,
+      clientX: 100,
+      clientY: y,
+      target: { closest: () => null },
+      preventDefault() {},
+    });
+  }
+
+  const cellsBeforeDownwardSwipe = structuredClone(game.active.cells);
+  touch('pointerdown', 1, 100);
+  touch('pointermove', 1, 130);
+  assert.equal(game.grid.some((column) => column.some((row) => row.some(Boolean))), false);
+  touch('pointermove', 1, 100);
+  assert.deepEqual(game.active.cells, cellsBeforeDownwardSwipe);
+  assert.equal(game.grid.some((column) => column.some((row) => row.some(Boolean))), false);
+  touch('pointermove', 1, 130);
+  touch('pointerup', 1, 130);
+  assert.equal(game.grid.some((column) => column.some((row) => row.some(Boolean))), false);
+
+  touch('pointerdown', 2, 100);
+  touch('pointermove', 2, 130);
+  assert.equal(game.grid.some((column) => column.some((row) => row.some(Boolean))), false);
+  touch('pointerup', 2, 130);
+  assert.ok(game.grid.some((column) => column.some((row) => row.some(Boolean))));
 });
 
 test('touching the active piece yaws it and vertical drags move it along Z', () => {
