@@ -338,6 +338,7 @@ test('board swipes move X, rotate clockwise, hard-drop, and taps select W', () =
         closest: () => ({ dataset: { w: String(targetW), row: String(targetRow) } }),
       }),
     },
+    querySelector: () => null,
     addEventListener: (type, listener) => handlers.set(type, listener),
     removeEventListener: () => {},
     setPointerCapture: () => {},
@@ -394,6 +395,7 @@ test('held horizontal swipes repeat and recognize direction changes', async () =
   let rendered = 0;
   const matrix = {
     ownerDocument: { elementFromPoint: () => null },
+    querySelector: () => null,
     addEventListener: (type, listener) => handlers.set(type, listener),
     removeEventListener: () => {},
     setPointerCapture: () => {},
@@ -436,6 +438,7 @@ test('a downward general drag only hard-drops on release and can be canceled', (
   const handlers = new Map();
   const matrix = {
     ownerDocument: { elementFromPoint: () => null },
+    querySelector: () => null,
     addEventListener: (type, listener) => handlers.set(type, listener),
     removeEventListener: () => {},
     setPointerCapture: () => {},
@@ -495,6 +498,7 @@ test('touching the active piece yaws it and vertical drags move it along Z', () 
             : null,
       }),
     },
+    querySelector: () => null,
     addEventListener: (type, listener) => handlers.set(type, listener),
     removeEventListener: () => {},
     setPointerCapture: () => {},
@@ -555,6 +559,55 @@ test('touching the active piece yaws it and vertical drags move it along Z', () 
   assert.equal(game.active.s, -1);
   assert.deepEqual(game.active.cells, cellsBeforeProjectedTap);
   assert.equal(rendered, 4);
+});
+
+test('touching within one cell of an active cell is accepted on the focused board', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'branch', { s: -1 });
+  const handlers = new Map();
+  const cell = {
+    getBoundingClientRect: () => ({
+      left: 100,
+      top: 100,
+      right: 110,
+      bottom: 110,
+      width: 10,
+      height: 10,
+    }),
+  };
+  const focusedBoard = {
+    querySelectorAll: () => [cell],
+  };
+  const target = {
+    closest: (selector) =>
+      selector === '.board-panel.is-reference' ? focusedBoard : null,
+  };
+  const matrix = {
+    ownerDocument: { elementFromPoint: () => null },
+    querySelector: () => focusedBoard,
+    addEventListener: (type, listener) => handlers.set(type, listener),
+    removeEventListener: () => {},
+    setPointerCapture: () => {},
+  };
+  attachBoardTouchInput(game, () => {}, matrix);
+
+  function touch(type) {
+    handlers.get(type)({
+      pointerType: 'touch',
+      isPrimary: true,
+      pointerId: 1,
+      clientX: 91,
+      clientY: 105,
+      target,
+      preventDefault() {},
+    });
+  }
+
+  const originalCells = structuredClone(game.active.cells);
+  touch('pointerdown');
+  touch('pointerup');
+  assert.notDeepEqual(game.active.cells, originalCells);
 });
 
 test('folding the four-wide I piece is cancelled without changing it', () => {

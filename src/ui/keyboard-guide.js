@@ -40,6 +40,16 @@ const CONTROLS = [
   { keys: [{ label: 'ESC', key: 'Escape', code: 'Escape' }], action: 'Exit to menu' },
 ];
 
+const TOUCH_CONTROLS = [
+  { gesture: 'Board ←→', action: 'Translate x' },
+  { gesture: 'Board ↑', action: 'Rotate xy clockwise' },
+  { gesture: 'Board ↓', action: 'Hard drop' },
+  { gesture: 'Tap board', action: 'Select w / z' },
+  { gesture: 'Tap piece', action: 'Rotate xz clockwise' },
+  { gesture: 'Drag piece\n← →', action: 'Rotate xz' },
+  { gesture: 'Drag piece\n↑ ↓', action: 'Translate z' },
+];
+
 export function createKeyboardGuide(statsElement) {
   const section = document.createElement('aside');
   section.className = 'keyboard-guide';
@@ -107,53 +117,64 @@ export function createKeyboardGuide(statsElement) {
 
   const mobileLayout = document.createElement('div');
   mobileLayout.className = 'mobile-keyboard-layout';
-  mobileLayout.setAttribute('aria-label', 'Mobile keyboard controls');
+  mobileLayout.setAttribute('aria-label', 'Mobile game controls');
 
   const helpButton = document.createElement('button');
   helpButton.type = 'button';
   helpButton.className = 'mobile-keyboard-help';
   helpButton.textContent = '?';
-  helpButton.setAttribute('aria-label', 'Show keyboard controls');
+  helpButton.setAttribute('aria-label', 'Show game controls');
   helpButton.setAttribute('aria-expanded', 'false');
 
   const helpToast = document.createElement('div');
   helpToast.id = 'mobile-keyboard-help-toast';
   helpToast.className = 'mobile-keyboard-help-toast';
   helpToast.setAttribute('role', 'status');
-  helpToast.setAttribute('aria-label', 'Keyboard controls');
+  helpToast.setAttribute('aria-label', 'Game controls');
   helpToast.hidden = true;
   helpButton.setAttribute('aria-controls', helpToast.id);
 
-  const helpTitle = document.createElement('strong');
-  helpTitle.className = 'mobile-keyboard-help-title';
-  helpTitle.textContent = 'Keyboard controls';
-  const helpList = document.createElement('ul');
-  helpList.className = 'mobile-keyboard-help-list';
+  function createHelpSection(title, controls, getGesture, getAction) {
+    const section = document.createElement('section');
+    const heading = document.createElement('strong');
+    heading.className = 'mobile-keyboard-help-title';
+    heading.textContent = title;
+    const list = document.createElement('ul');
+    list.className = 'mobile-keyboard-help-list';
 
-  for (const control of CONTROLS) {
-    const item = document.createElement('li');
-    const keys = document.createElement('strong');
-    keys.textContent = control.keys.map((key) => key.label).join(' / ');
-    const action = document.createElement('span');
-    action.textContent = control.action;
-    item.append(keys, action);
-    helpList.append(item);
+    for (const control of controls) {
+      const item = document.createElement('li');
+      const gesture = document.createElement('strong');
+      gesture.textContent = getGesture(control);
+      const action = document.createElement('span');
+      action.textContent = getAction(control);
+      item.append(gesture, action);
+      list.append(item);
+    }
+
+    section.append(heading, list);
+    return section;
   }
-  helpToast.append(helpTitle, helpList);
 
-  let helpTimeout;
+  helpToast.append(
+    createHelpSection(
+      'Touch controls',
+      TOUCH_CONTROLS,
+      (control) => control.gesture,
+      (control) => control.action,
+    ),
+    createHelpSection(
+      'Keyboard controls',
+      CONTROLS,
+      (control) => control.keys.map((key) => key.label).join(' / '),
+      (control) => control.action,
+    ),
+  );
+
   helpButton.addEventListener('click', () => {
-    window.clearTimeout(helpTimeout);
     const isOpen = !helpToast.hidden;
     helpToast.hidden = isOpen;
     helpButton.setAttribute('aria-expanded', String(!isOpen));
-
-    if (!isOpen) {
-      helpTimeout = window.setTimeout(() => {
-        helpToast.hidden = true;
-        helpButton.setAttribute('aria-expanded', 'false');
-      }, 6000);
-    }
   });
 
   const mainCluster = document.createElement('div');

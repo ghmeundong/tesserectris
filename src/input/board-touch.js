@@ -10,9 +10,40 @@ import {
 const SWIPE_THRESHOLD = 24;
 const DROP_CANCEL_THRESHOLD = 12;
 const MOVE_REPEAT_INTERVAL_MS = 140;
-const ACTIVE_PIECE_SELECTOR =
-  '.board-panel.is-reference .board-cell.is-current-piece, .board-panel.is-reference .board-cell.is-protruding';
+const FOCUSED_BOARD_SELECTOR = '.board-panel.is-reference';
+const ACTIVE_BOARD_CELL_SELECTOR =
+  '.board-cell.is-current-piece, .board-cell.is-protruding';
+const ACTIVE_PIECE_SELECTOR = [
+  `${FOCUSED_BOARD_SELECTOR} .board-cell.is-current-piece`,
+  `${FOCUSED_BOARD_SELECTOR} .board-cell.is-protruding`,
+].join(', ');
 const BOARD_SELECTOR = '.board-panel[data-w], .board-column-label[data-w]';
+
+function isFocusedPieceTouch(matrix, event) {
+  const target = event.target;
+  if (target?.closest?.(ACTIVE_PIECE_SELECTOR)) {
+    return true;
+  }
+
+  const focusedBoard = matrix.querySelector(FOCUSED_BOARD_SELECTOR);
+  if (!focusedBoard || target?.closest?.(FOCUSED_BOARD_SELECTOR) !== focusedBoard) {
+    return false;
+  }
+
+  return [...focusedBoard.querySelectorAll(ACTIVE_BOARD_CELL_SELECTOR)].some(
+    (cell) => {
+      const bounds = cell.getBoundingClientRect();
+      const toleranceX = bounds.width;
+      const toleranceY = bounds.height;
+      return (
+        event.clientX >= bounds.left - toleranceX &&
+        event.clientX <= bounds.right + toleranceX &&
+        event.clientY >= bounds.top - toleranceY &&
+        event.clientY <= bounds.bottom + toleranceY
+      );
+    },
+  );
+}
 
 function moveToBoard(game, board) {
   const targetW = Number(board.dataset.w);
@@ -114,7 +145,7 @@ export function attachBoardTouchInput(game, onChange, matrix) {
       lastY: event.clientY,
       pendingX: 0,
       pendingY: 0,
-      startedOnPiece: Boolean(event.target?.closest(ACTIVE_PIECE_SELECTOR)),
+      startedOnPiece: isFocusedPieceTouch(matrix, event),
       action: null,
       startedDownward: false,
       dropCanceled: false,
