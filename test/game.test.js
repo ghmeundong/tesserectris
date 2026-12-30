@@ -8,6 +8,7 @@ import {
   GRID_WIDTH,
   LOCK_DELAY_MS,
   MAX_LOCK_RESETS,
+  SPAWN_DELAY_MS,
   clearCompletedLines,
   createGame,
   createGrid,
@@ -21,6 +22,7 @@ import {
   holdPiece,
   movePiece,
   processLockDelay,
+  processSpawnDelay,
   refreshLockDelay,
   restartGame,
   rotatePieceXY,
@@ -229,7 +231,7 @@ test('gravity tick moves an active piece down by one cell', () => {
   assert.equal(game.active.y, 4);
 });
 
-test('gravity tick locks a blocked piece and spawns the next one', () => {
+test('gravity tick locks a blocked piece and spawns the next one after a delay', () => {
   const game = createGame();
   game.grid = createGrid();
   createActive(game, 'T', { y: 0, s: 0 });
@@ -242,7 +244,10 @@ test('gravity tick locks a blocked piece and spawns the next one', () => {
   assert.equal(processLockDelay(game, 1000 + LOCK_DELAY_MS - 1), false);
   assert.equal(game.active, previous);
   assert.equal(processLockDelay(game, 1000 + LOCK_DELAY_MS), true);
-  assert.notEqual(game.active, previous);
+  assert.equal(game.active, null);
+  assert.equal(processSpawnDelay(game, 1000 + LOCK_DELAY_MS + SPAWN_DELAY_MS - 1), false);
+  assert.equal(processSpawnDelay(game, 1000 + LOCK_DELAY_MS + SPAWN_DELAY_MS), true);
+  assert.notEqual(game.active, null);
   assert.equal(game.gameOver, false);
   for (const cell of lockedCells) {
     assert.equal(game.grid[cell.x][cell.y][cell.w]?.id, 'T');
@@ -719,6 +724,14 @@ test('a line clears only after all five cells on all three boards are filled', (
   }
 });
 
+test('8-bag mode starts with a unique three-piece preview', () => {
+  const bagGame = createGame({ bagEnabled: true });
+  const previewIds = bagGame.queue.map((piece) => piece.id);
+  assert.equal(previewIds.length, 3);
+  assert.equal(new Set(previewIds).size, 3);
+  assert.equal(bagGame.bag.length, 4);
+});
+
 test('endless gravity slows with clear events and stops increasing after fifteen', () => {
   assert.equal(getEndlessGravityIntervalMs(0), 2000);
   assert.equal(getEndlessGravityIntervalMs(10), 1000);
@@ -732,6 +745,18 @@ test('clearing multiple rows at once counts as one gravity speed step', () => {
   assert.equal(game.clearedLines, 2);
   assert.equal(game.lineClearEvents, 1);
   assert.equal(game.score, 20297);
+});
+
+test('hard drop waits for the next piece spawn delay', () => {
+  const game = createGame();
+  const beforeLock = Date.now();
+  assert.equal(hardDrop(game), true);
+  assert.equal(game.active, null);
+  assert.equal(game.spawnDeadline >= beforeLock + SPAWN_DELAY_MS, true);
+
+  assert.equal(processSpawnDelay(game, game.spawnDeadline - 1), false);
+  assert.equal(processSpawnDelay(game, game.spawnDeadline), true);
+  assert.notEqual(game.active, null);
 });
 
 test('scoring uses documented line clear and combo values', () => {

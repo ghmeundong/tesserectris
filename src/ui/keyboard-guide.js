@@ -50,7 +50,71 @@ const TOUCH_CONTROLS = [
   { gesture: 'Drag piece\n↑ ↓', action: 'Translate z' },
 ];
 
-export function createKeyboardGuide(statsElement) {
+function createGuideKey(code) {
+  const labels = {
+    ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
+    Space: 'SPACE',
+  };
+  return {
+    label: labels[code] ?? (code?.startsWith('Key') ? code.slice(3) : code),
+    key: code === 'Space' ? ' ' : code,
+    code,
+  };
+}
+
+export function createKeyboardGuide(statsElement, settings = null) {
+  const bindings = settings?.keyBindings;
+  const controls = bindings
+    ? CONTROLS.map((control) => {
+        if (control.action === 'Translate x') {
+          return { ...control, keys: [createGuideKey(bindings.moveLeft), createGuideKey(bindings.moveRight)] };
+        }
+        if (control.action === 'Rotate xy') {
+          return { ...control, keys: [createGuideKey(bindings.rotateXY), createGuideKey(bindings.rotateXYCounter)] };
+        }
+        if (control.action === 'Translate w') {
+          return { ...control, keys: [createGuideKey(bindings.moveWLeft), createGuideKey(bindings.moveWRight)] };
+        }
+        if (control.action === 'Translate z') {
+          return { ...control, keys: [createGuideKey(bindings.moveZPlus), createGuideKey(bindings.moveZMinus)] };
+        }
+        if (control.action === 'Rotate xz') {
+          return { ...control, keys: [createGuideKey(bindings.fold), createGuideKey(bindings.foldCounter)] };
+        }
+        if (control.action === 'Hold') return { ...control, keys: [createGuideKey(bindings.hold)] };
+        if (control.action === 'Hard drop') return { ...control, keys: [createGuideKey(bindings.hardDrop)] };
+        if (control.action === 'Restart') return { ...control, keys: [createGuideKey(bindings.restart)] };
+        return control;
+      })
+    : CONTROLS;
+  const touchActionLabels = {
+    none: 'No action',
+    moveLeft: 'Move left',
+    moveRight: 'Move right',
+    moveWLeft: 'Move W left',
+    moveWRight: 'Move W right',
+    moveZPlus: 'Move Z +',
+    moveZMinus: 'Move Z -',
+    rotateXY: 'Rotate XY',
+    rotateXYCounter: 'Rotate XY counter',
+    fold: 'Fold',
+    foldCounter: 'Fold counter',
+    hold: 'Hold',
+    hardDrop: 'Hard drop',
+    restart: 'Restart',
+    selectBoard: 'Select W / Z board',
+  };
+  const touch = settings?.touchBindings;
+  const touchControls = touch
+    ? [
+        { gesture: 'Piece tap', action: touchActionLabels[touch.pieceTap] },
+        { gesture: 'Piece ← / →', action: `${touchActionLabels[touch.pieceSwipeLeft]} / ${touchActionLabels[touch.pieceSwipeRight]}` },
+        { gesture: 'Piece ↑ / ↓', action: `${touchActionLabels[touch.pieceSwipeUp]} / ${touchActionLabels[touch.pieceSwipeDown]}` },
+        { gesture: 'Board tap', action: touchActionLabels[touch.boardTap] },
+        { gesture: 'Board ← / →', action: `${touchActionLabels[touch.boardSwipeLeft]} / ${touchActionLabels[touch.boardSwipeRight]}` },
+        { gesture: 'Board ↑ / ↓', action: `${touchActionLabels[touch.boardSwipeUp]} / ${touchActionLabels[touch.boardSwipeDown]}` },
+      ]
+    : TOUCH_CONTROLS;
   const section = document.createElement('aside');
   section.className = 'keyboard-guide';
   section.setAttribute('aria-labelledby', 'keyboard-guide-heading');
@@ -63,7 +127,7 @@ export function createKeyboardGuide(statsElement) {
   const list = document.createElement('ul');
   list.className = 'keyboard-guide-list';
 
-  for (const control of CONTROLS) {
+  for (const control of controls) {
     const item = document.createElement('li');
     item.className = 'keyboard-guide-item';
 
@@ -159,13 +223,13 @@ export function createKeyboardGuide(statsElement) {
   helpToast.append(
     createHelpSection(
       'Touch controls',
-      TOUCH_CONTROLS,
+      touchControls,
       (control) => control.gesture,
       (control) => control.action,
     ),
     createHelpSection(
       'Keyboard controls',
-      CONTROLS,
+      controls,
       (control) => control.keys.map((key) => key.label).join(' / '),
       (control) => control.action,
     ),
@@ -185,7 +249,7 @@ export function createKeyboardGuide(statsElement) {
     row.className = 'mobile-keyboard-row';
 
     for (const rowKey of rowKeys) {
-      const control = CONTROLS.find((candidate) =>
+      const control = controls.find((candidate) =>
         candidate.keys.some((key) => key.key === rowKey),
       );
       const key = control?.keys.find((candidate) => candidate.key === rowKey);

@@ -1,4 +1,4 @@
-export function createStartMenu(onSelectMode, onContinue, highScores = {}) {
+export function createStartMenu(onSelectMode, onContinue, onSettings, highScores = {}) {
   const menu = document.createElement('main');
   menu.className = 'start-menu';
   menu.setAttribute('aria-labelledby', 'start-menu-title');
@@ -61,6 +61,16 @@ export function createStartMenu(onSelectMode, onContinue, highScores = {}) {
     choices.append(button);
     highScoreLabels.set(mode.id, highScore);
   }
+
+  const settingsButton = document.createElement('button');
+  settingsButton.type = 'button';
+  settingsButton.className = 'start-menu-choice start-menu-settings';
+  settingsButton.addEventListener('click', onSettings);
+  const settingsLabel = document.createElement('span');
+  settingsLabel.className = 'start-menu-choice-title';
+  settingsLabel.textContent = 'Settings';
+  settingsButton.append(settingsLabel);
+  choices.append(settingsButton);
 
   menu.append(title, choices);
   return {

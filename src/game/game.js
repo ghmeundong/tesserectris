@@ -12,6 +12,7 @@ export const BOARD_COUNT = 3;
 export const PIECE_COLORS = ['#f5d547', '#368cff', '#42d17a', '#f04f55'];
 export const LOCK_DELAY_MS = 500;
 export const MAX_LOCK_RESETS = 15;
+export const SPAWN_DELAY_MS = 100;
 
 export function getEndlessGravityIntervalMs(lineClearEvents) {
   const clearCount = Math.max(0, Math.floor(lineClearEvents));
@@ -87,13 +88,23 @@ function createPiece(definition) {
   };
 }
 
-function createInitialQueue() {
-  const shuffled = [...TETRA_CUBES];
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+function createBag() {
+  const bag = [...TETRA_CUBES];
+  for (let index = bag.length - 1; index > 0; index -= 1) {
     const randomIndex = Math.floor(Math.random() * (index + 1));
-    [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+    [bag[index], bag[randomIndex]] = [bag[randomIndex], bag[index]];
   }
-  return shuffled.slice(0, 3).map(createPiece);
+  return bag;
+}
+
+function createInitialQueue(bagEnabled) {
+  if (!bagEnabled) {
+    return [...TETRA_CUBES]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3)
+      .map(createPiece);
+  }
+  return createBag().slice(0, 3).map(createPiece);
 }
 
 export function getWorldCells(piece, position) {
@@ -199,18 +210,38 @@ function spawnPiece(game, piece) {
 
 function spawnNextPiece(game) {
   if (game.queue.length === 0) {
-    game.queue.push(createPiece(TETRA_CUBES[Math.floor(Math.random() * TETRA_CUBES.length)]));
+    if (game.bagEnabled) {
+      if (game.bag.length === 0) {
+        game.bag = createBag();
+      }
+      game.queue.push(createPiece(game.bag.shift()));
+    } else {
+      game.queue.push(createPiece(TETRA_CUBES[Math.floor(Math.random() * TETRA_CUBES.length)]));
+    }
   }
 
   const next = game.queue.shift();
-  game.queue.push(createPiece(TETRA_CUBES[Math.floor(Math.random() * TETRA_CUBES.length)]));
+  if (game.bagEnabled) {
+    if (game.bag.length === 0) {
+      game.bag = createBag();
+    }
+    game.queue.push(createPiece(game.bag.shift()));
+  } else {
+    game.queue.push(createPiece(TETRA_CUBES[Math.floor(Math.random() * TETRA_CUBES.length)]));
+  }
   return spawnPiece(game, next);
 }
 
-export function createGame({ scoreEnabled = true } = {}) {
+export function createGame({ scoreEnabled = true, bagEnabled = true } = {}) {
+  const bag = bagEnabled ? createBag() : [];
+  const queue = bagEnabled
+    ? bag.splice(0, 3).map(createPiece)
+    : createInitialQueue(false);
   const game = {
     grid: createGrid(),
-    queue: createInitialQueue(),
+    queue,
+    bag,
+    bagEnabled,
     active: null,
     heldPiece: null,
     canHold: true,
@@ -222,6 +253,7 @@ export function createGame({ scoreEnabled = true } = {}) {
     lastCleared: 0,
     lockDeadline: null,
     lockResets: 0,
+    spawnDeadline: null,
     combo: 0,
     foldSpin: false,
   };
@@ -472,7 +504,7 @@ export function hardDrop(game) {
   return true;
 }
 
-function lockPiece(game, piece) {
+function lockPiece(game, piece, now = Date.now()) {
   for (const cell of getWorldCells(piece, piece)) {
     game.grid[cell.x][cell.y][cell.w] = {
       id: piece.id,
@@ -507,7 +539,7 @@ function lockPiece(game, piece) {
   game.lockDeadline = null;
   game.lockResets = 0;
   game.foldSpin = false;
-  spawnNextPiece(game);
+  game.spawnDeadline = now + SPAWN_DELAY_MS;
 }
 
 function isGrounded(game, piece = game.active) {
@@ -546,7 +578,21 @@ export function processLockDelay(game, now = Date.now()) {
     return false;
   }
 
-  lockPiece(game, game.active);
+  lockPiece(game, game.active, now);
+  return true;
+}
+
+export function processSpawnDelay(game, now = Date.now()) {
+  if (
+    game.spawnDeadline === null ||
+    game.spawnDeadline === undefined ||
+    now < game.spawnDeadline
+  ) {
+    return false;
+  }
+
+  game.spawnDeadline = null;
+  spawnNextPiece(game);
   return true;
 }
 
@@ -600,6 +646,9 @@ export function holdPiece(game) {
 }
 
 export function restartGame(game) {
-  const fresh = createGame({ scoreEnabled: game.scoreEnabled });
+  const fresh = createGame({
+    scoreEnabled: game.scoreEnabled,
+    bagEnabled: game.bagEnabled,
+  });
   Object.assign(game, fresh);
 }

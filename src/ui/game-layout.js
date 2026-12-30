@@ -28,11 +28,11 @@ function createMobileExitButton(onExit) {
   return button;
 }
 
-export function createGameLayout(onExit) {
+export function createGameLayout(onExit, settings = null) {
   const layout = document.createElement('div');
   layout.className = 'game-layout';
   const board = createUnfoldedBoard();
-  const keyboardGuide = createKeyboardGuide(board.statsElement);
+  const keyboardGuide = createKeyboardGuide(board.statsElement, settings);
   const sidebar = createGameSidebar();
   layout.append(
     createMobileExitButton(onExit),

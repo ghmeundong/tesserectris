@@ -4,6 +4,7 @@ import {
   getEndlessGravityIntervalMs,
   holdPiece,
   processLockDelay,
+  processSpawnDelay,
   refreshLockDelay,
   tickGravity,
 } from './game/game.js';
@@ -12,6 +13,8 @@ import { attachBoardTouchInput } from './input/board-touch.js';
 import { createGameLayout } from './ui/game-layout.js';
 import { loadHighScores, recordHighScore } from './ui/high-scores.js';
 import { createStartMenu } from './ui/start-menu.js';
+import { createSettingsMenu } from './ui/settings-menu.js';
+import { loadSettings } from './ui/settings.js';
 
 const app = document.querySelector('#app');
 
@@ -28,6 +31,7 @@ let currentGame = null;
 let currentMode = null;
 let startMenu;
 let isGameActive = false;
+let settings = loadSettings();
 
 function requestGameFullscreen() {
   try {
@@ -89,11 +93,19 @@ function showGame() {
     view.holdTarget.removeEventListener('click', holdFromButton);
     view.holdTarget.removeEventListener('keydown', preventSpaceFromDropping);
   };
-  detachKeyboardInput = attachKeyboardInput(game, handleGameChange, document, returnToMenu);
+  detachKeyboardInput = attachKeyboardInput(
+    game,
+    handleGameChange,
+    document,
+    returnToMenu,
+    settings,
+  );
   detachBoardTouchInput = attachBoardTouchInput(
     game,
     handleGameChange,
     view.boardTouchTarget,
+    settings.touchBindings,
+    settings.touchArrMs,
   );
 
   if (currentMode === 'real' || currentMode === 'endless') {
@@ -115,14 +127,19 @@ function showGame() {
       }, intervalMs);
     };
     scheduleGravity();
-
-    lockDelayInterval = window.setInterval(() => {
-      if (processLockDelay(game)) {
-        rescheduleGravityAfterClear();
-        renderGame();
-      }
-    }, 50);
   }
+
+  lockDelayInterval = window.setInterval(() => {
+    const locked =
+      currentMode === 'real' || currentMode === 'endless'
+        ? processLockDelay(game)
+        : false;
+    const spawned = processSpawnDelay(game);
+    if (locked || spawned) {
+      rescheduleGravityAfterClear();
+      renderGame();
+    }
+  }, 50);
 }
 
 function returnToMenu() {
@@ -161,18 +178,30 @@ document.addEventListener('fullscreenchange', () => {
   }
 });
 
-const view = createGameLayout(returnToMenu);
+let view = createGameLayout(returnToMenu, settings);
 startMenu = createStartMenu(
   (mode) => {
     requestGameFullscreen();
     currentMode = mode;
-    currentGame = createGame({ scoreEnabled: mode !== 'practice' });
+    currentGame = createGame({
+      scoreEnabled: mode !== 'practice',
+      bagEnabled: settings.bagEnabled,
+    });
     startMenu.setContinueVisible(false);
     showGame();
   },
   () => {
     requestGameFullscreen();
     showGame();
+  },
+  () => {
+    const settingsMenu = createSettingsMenu(settings, (nextSettings) => {
+      settings = nextSettings;
+      view = createGameLayout(returnToMenu, settings);
+      startMenu.setContinueVisible(Boolean(currentGame && !currentGame.gameOver));
+      app.replaceChildren(startMenu.element);
+    });
+    app.replaceChildren(settingsMenu.element);
   },
   loadHighScores(),
 );

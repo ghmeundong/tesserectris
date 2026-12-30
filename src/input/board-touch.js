@@ -2,6 +2,7 @@ import {
   BOARD_COUNT,
   foldPiece,
   hardDrop,
+  holdPiece,
   movePiece,
   rotatePieceXY,
   setDirection,
@@ -82,9 +83,51 @@ function moveToBoard(game, board) {
   return changed;
 }
 
-export function attachBoardTouchInput(game, onChange, matrix) {
+export function attachBoardTouchInput(
+  game,
+  onChange,
+  matrix,
+  touchBindings = null,
+  repeatIntervalMs = MOVE_REPEAT_INTERVAL_MS,
+) {
   let activePointer = null;
   const documentTarget = matrix.ownerDocument;
+  const bindings = touchBindings ?? {
+    pieceTap: 'fold',
+    pieceSwipeLeft: 'foldCounter',
+    pieceSwipeRight: 'fold',
+    pieceSwipeUp: 'moveZPlus',
+    pieceSwipeDown: 'moveZMinus',
+    boardTap: 'selectBoard',
+    boardSwipeLeft: 'moveLeft',
+    boardSwipeRight: 'moveRight',
+    boardSwipeUp: 'rotateXY',
+    boardSwipeDown: 'hardDrop',
+  };
+
+  function performTouchAction(action, { eventTarget = null } = {}) {
+    if (!action || action === 'none') return false;
+    if (action === 'moveLeft') return movePiece(game, { dx: -1 });
+    if (action === 'moveRight') return movePiece(game, { dx: 1 });
+    if (action === 'moveWLeft') return movePiece(game, { dw: -1 });
+    if (action === 'moveWRight') return movePiece(game, { dw: 1 });
+    if (action === 'moveZPlus') return setDirection(game, 1);
+    if (action === 'moveZMinus') return setDirection(game, -1);
+    if (action === 'rotateXY') return rotatePieceXY(game, 1);
+    if (action === 'rotateXYCounter') return rotatePieceXY(game, -1);
+    if (action === 'fold') return foldPiece(game, 1);
+    if (action === 'foldCounter') return foldPiece(game, -1);
+    if (action === 'hold') {
+      return holdPiece(game);
+    }
+    if (action === 'hardDrop') return hardDrop(game);
+    if (action === 'restart') return false;
+    if (action === 'selectBoard') {
+      const board = eventTarget?.closest?.(BOARD_SELECTOR);
+      return board ? moveToBoard(game, board) : false;
+    }
+    return false;
+  }
 
   function clearRepeatTimer(pointer) {
     if (pointer.repeatTimer !== null) {
@@ -93,8 +136,16 @@ export function attachBoardTouchInput(game, onChange, matrix) {
     }
   }
 
-  function applyVerticalSwipe(direction) {
-    const changed = direction < 0 ? rotatePieceXY(game, 1) : hardDrop(game);
+  function applyVerticalSwipe(direction, prefix = 'board') {
+    const action =
+      prefix === 'piece'
+        ? direction < 0
+          ? bindings.pieceSwipeUp
+          : bindings.pieceSwipeDown
+        : direction < 0
+          ? bindings.boardSwipeUp
+          : bindings.boardSwipeDown;
+    const changed = performTouchAction(action);
     if (changed) {
       onChange();
     }
@@ -102,8 +153,16 @@ export function attachBoardTouchInput(game, onChange, matrix) {
 
   function startHorizontalMove(pointer, direction) {
     clearRepeatTimer(pointer);
-    pointer.action = { axis: 'x', direction };
-    if (!movePiece(game, { dx: direction })) {
+    const action =
+      pointer.startedOnPiece
+        ? direction < 0
+          ? bindings.pieceSwipeLeft
+          : bindings.pieceSwipeRight
+        : direction < 0
+          ? bindings.boardSwipeLeft
+          : bindings.boardSwipeRight;
+    pointer.action = { axis: 'x', direction, action };
+    if (!performTouchAction(action)) {
       return;
     }
     onChange();
@@ -112,13 +171,13 @@ export function attachBoardTouchInput(game, onChange, matrix) {
         activePointer !== pointer ||
         !game.active ||
         game.gameOver ||
-        !movePiece(game, { dx: direction })
+        !performTouchAction(pointer.action.action)
       ) {
         clearRepeatTimer(pointer);
         return;
       }
       onChange();
-    }, MOVE_REPEAT_INTERVAL_MS);
+    }, Math.max(1, repeatIntervalMs));
   }
 
   function setVerticalIntent(pointer, direction) {
@@ -128,7 +187,7 @@ export function attachBoardTouchInput(game, onChange, matrix) {
     }
     pointer.action = { axis: 'y', direction };
     if (direction < 0 && !pointer.startedDownward) {
-      applyVerticalSwipe(direction);
+      applyVerticalSwipe(direction, pointer.startedOnPiece ? 'piece' : 'board');
     }
   }
 
@@ -235,7 +294,7 @@ export function attachBoardTouchInput(game, onChange, matrix) {
         Math.abs(deltaY) >= SWIPE_THRESHOLD &&
         Math.abs(deltaY) > Math.abs(deltaX)
       ) {
-        applyVerticalSwipe(deltaY < 0 ? -1 : 1);
+        applyVerticalSwipe(deltaY < 0 ? -1 : 1, pointer.startedOnPiece ? 'piece' : 'board');
       }
       return;
     }
@@ -244,24 +303,29 @@ export function attachBoardTouchInput(game, onChange, matrix) {
     const isSwipe = Math.max(Math.abs(deltaX), Math.abs(deltaY)) >= SWIPE_THRESHOLD;
     if (pointer.startedOnPiece) {
       if (!isSwipe) {
-        changed = foldPiece(game, 1);
+        changed = performTouchAction(bindings.pieceTap);
       } else if (Math.abs(deltaX) >= Math.abs(deltaY)) {
-        changed = foldPiece(game, deltaX < 0 ? -1 : 1);
+        changed = performTouchAction(
+          deltaX < 0 ? bindings.pieceSwipeLeft : bindings.pieceSwipeRight,
+        );
       } else {
-        changed = setDirection(game, deltaY < 0 ? 1 : -1);
+        changed = performTouchAction(
+          deltaY < 0 ? bindings.pieceSwipeUp : bindings.pieceSwipeDown,
+        );
       }
     } else if (isSwipe) {
       if (Math.abs(deltaX) >= Math.abs(deltaY)) {
-        changed = movePiece(game, { dx: deltaX < 0 ? -1 : 1 });
+        changed = performTouchAction(
+          deltaX < 0 ? bindings.boardSwipeLeft : bindings.boardSwipeRight,
+        );
       } else {
-        changed = deltaY < 0 ? rotatePieceXY(game, 1) : hardDrop(game);
+        changed = performTouchAction(
+          deltaY < 0 ? bindings.boardSwipeUp : bindings.boardSwipeDown,
+        );
       }
     } else {
       const target = documentTarget.elementFromPoint(event.clientX, event.clientY);
-      const board = target?.closest(BOARD_SELECTOR);
-      if (board) {
-        changed = moveToBoard(game, board);
-      }
+      changed = performTouchAction(bindings.boardTap, { eventTarget: target });
     }
 
     if (changed) {
