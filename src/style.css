@@ -2,9 +2,15 @@
 :root {
   font-size: clamp(1rem, 1vw, 1.5rem);
   --cell-size: clamp(0.5625rem, min(1.25vw, 1.5vh), 1.5rem);
+  --mesh-background:
+    radial-gradient(at 12% 18%, rgba(38, 98, 156, 0.42), transparent 38%),
+    radial-gradient(at 82% 12%, rgba(112, 58, 142, 0.38), transparent 36%),
+    radial-gradient(at 78% 82%, rgba(31, 112, 126, 0.32), transparent 40%),
+    radial-gradient(at 18% 86%, rgba(91, 54, 125, 0.28), transparent 38%),
+    linear-gradient(135deg, #090b14 0%, #111629 52%, #080911 100%);
   font-family: system-ui, sans-serif;
   color: #f9fafb;
-  background: #000;
+  background: var(--mesh-background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -33,6 +39,24 @@ body,
 
 body {
   margin: 0 !important;
+  background: var(--mesh-background);
+  background-attachment: fixed;
+}
+
+.mesh-disabled,
+.mesh-disabled body,
+.mesh-disabled #app,
+.mesh-disabled .start-menu,
+.mesh-disabled .settings-menu,
+.mesh-disabled .game-layout {
+  background: #000;
+  background-attachment: scroll;
+}
+
+#app {
+  min-height: 100dvh;
+  background: var(--mesh-background);
+  background-attachment: fixed;
 }
 
 .start-menu {
@@ -43,7 +67,8 @@ body {
   gap: clamp(1.5rem, 5vh, 3rem);
   padding: max(2rem, env(safe-area-inset-top, 0px)) 1.5rem
     max(2rem, env(safe-area-inset-bottom, 0px));
-  background: #000;
+  background: var(--mesh-background);
+  background-attachment: fixed;
 }
 
 .start-menu-title {
@@ -115,7 +140,8 @@ body {
   align-content: center;
   padding: clamp(0.75rem, 2vh, 2rem) 0.5rem
     clamp(0.75rem, 2vh, 2rem);
-  background: #000;
+  background: var(--mesh-background);
+  background-attachment: fixed;
   border: 0;
   box-shadow: none;
 }
@@ -339,6 +365,8 @@ body {
   margin: 0 auto;
   padding: clamp(0.75rem, 2vh, 2rem) clamp(1.5rem, 3vw, 3rem);
   overflow: visible;
+  background: var(--mesh-background);
+  background-attachment: fixed;
 }
 
 .mobile-exit-button {
@@ -479,8 +507,8 @@ body {
   border: 0.0625rem solid #555;
   border-radius: 0;
   appearance: none;
-  background: #000;
-  box-shadow: 0 0.125rem 0 #444;
+  background: transparent;
+  box-shadow: none;
   color: #f5f5f5;
   cursor: pointer;
   font: 600 clamp(0.5625rem, 1.4vh, 0.6875rem)/1 system-ui, sans-serif;
@@ -567,13 +595,14 @@ body {
   grid-template-rows: repeat(12, var(--cell-size));
   gap: 0.0625rem;
   padding: 0.0625rem;
-  background: #777;
+  background: transparent;
 }
 
 .board-cell {
   min-width: 0;
   min-height: 0;
-  background: #000;
+  border: 0.0625rem solid rgba(190, 205, 220, 0.24);
+  background: transparent;
 }
 .board-cell.is-locked,
 .board-cell.is-current-piece {
@@ -741,9 +770,14 @@ body {
   }
 
   .settings-menu {
+    width: 100%;
+    max-width: 32rem;
     height: 100dvh;
     overflow-y: auto;
     padding-top: max(2rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));
+    padding-right: clamp(1rem, 5vw, 1.5rem);
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+    padding-left: clamp(1rem, 5vw, 1.5rem);
   }
 
   .settings-key-grid {
@@ -791,7 +825,7 @@ body {
     justify-content: center;
     padding: 0.625rem;
     border: 0;
-    background: #000;
+    background: transparent;
     color: #f5f5f5;
     cursor: pointer;
     touch-action: manipulation;

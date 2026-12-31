@@ -2,6 +2,7 @@ export const SETTINGS_STORAGE_KEY = 'tesserectris.settings';
 
 export const DEFAULT_SETTINGS = {
   bagEnabled: true,
+  meshEnabled: true,
   dasMs: 170,
   arrMs: 35,
   touchArrMs: 140,
@@ -42,6 +43,7 @@ export function loadSettings(storage = globalThis.localStorage) {
     }
     return {
       bagEnabled: saved.bagEnabled ?? DEFAULT_SETTINGS.bagEnabled,
+      meshEnabled: saved.meshEnabled ?? DEFAULT_SETTINGS.meshEnabled,
       dasMs: Number.isFinite(saved.dasMs)
         ? Math.max(0, Math.min(999, saved.dasMs))
         : DEFAULT_SETTINGS.dasMs,

@@ -32,6 +32,7 @@ let currentMode = null;
 let startMenu;
 let isGameActive = false;
 let settings = loadSettings();
+document.documentElement.classList.toggle('mesh-disabled', !settings.meshEnabled);
 
 function requestGameFullscreen() {
   try {
@@ -197,6 +198,7 @@ startMenu = createStartMenu(
   () => {
     const settingsMenu = createSettingsMenu(settings, (nextSettings) => {
       settings = nextSettings;
+      document.documentElement.classList.toggle('mesh-disabled', !settings.meshEnabled);
       view = createGameLayout(returnToMenu, settings);
       startMenu.setContinueVisible(Boolean(currentGame && !currentGame.gameOver));
       app.replaceChildren(startMenu.element);

@@ -79,6 +79,23 @@ export function createSettingsMenu(initialSettings, onBack) {
     addNumber('ARR', 'arrMs', 0, 999, 'milliseconds');
   }
 
+  const meshRow = document.createElement('label');
+  meshRow.className = 'settings-row';
+  const meshText = document.createElement('span');
+  meshText.innerHTML = '<strong>Mesh Gradient</strong><small>Show the colorful gradient behind the game</small>';
+  const meshToggle = document.createElement('input');
+  meshToggle.type = 'checkbox';
+  meshToggle.className = 'settings-toggle';
+  meshToggle.setAttribute('aria-label', 'Use Mesh Gradient');
+  meshToggle.checked = settings.meshEnabled;
+  meshToggle.addEventListener('change', () => {
+    settings.meshEnabled = meshToggle.checked;
+    document.documentElement.classList.toggle('mesh-disabled', !settings.meshEnabled);
+    persist();
+  });
+  meshRow.append(meshText, meshToggle);
+  panel.append(meshRow);
+
   const touchSection = document.createElement('section');
   touchSection.className = 'settings-touch-section';
   const touchHeading = document.createElement('h2');
@@ -192,6 +209,8 @@ export function createSettingsMenu(initialSettings, onBack) {
   resetButton.addEventListener('click', () => {
     settings = structuredClone(DEFAULT_SETTINGS);
     bagToggle.checked = settings.bagEnabled;
+    meshToggle.checked = settings.meshEnabled;
+    document.documentElement.classList.toggle('mesh-disabled', !settings.meshEnabled);
     panel.querySelectorAll('.settings-number input').forEach((input) => {
       input.value = String(settings[input.dataset.settingKey]);
     });
