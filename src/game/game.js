@@ -178,7 +178,7 @@ function spawnPiece(game, piece) {
     orientationKey: orientation.key,
     cells: orientation.cells.map(([x, y, depth]) => [x, y, depth]),
     x: Math.floor((GRID_WIDTH - maxX - 1) / 2),
-    y: GRID_HEIGHT - maxY - 2,
+    y: GRID_HEIGHT - maxY - 1,
     w: 1,
     s: getMaxDepth(orientation) === 1 ? 1 : 0,
   };

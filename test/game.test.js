@@ -196,7 +196,7 @@ test('spawn searches alternate positions on the reference w board first', () => 
   assert.equal(game.gameOver, false);
   assert.equal(game.active.w, 1);
   assert.equal(game.active.x, 1);
-  assert.equal(game.active.y, 10);
+  assert.equal(game.active.y, 11);
 });
 
 test('spawn searches other w boards after the reference board is full', () => {
