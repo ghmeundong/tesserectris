@@ -302,6 +302,38 @@ test('repeated folds keep the piece reference position fixed', () => {
   }
 });
 
+test('WASD movement does not start keyboard repeat timers', () => {
+  const game = createGame();
+  game.grid = createGrid();
+  createActive(game, 'T');
+  let handleKeyDown;
+  const target = {
+    addEventListener: (_type, listener) => {
+      handleKeyDown = listener;
+    },
+    removeEventListener: () => {},
+  };
+  const originalSetTimeout = globalThis.setTimeout;
+  let timeoutCalls = 0;
+  globalThis.setTimeout = () => {
+    timeoutCalls += 1;
+    return 0;
+  };
+  try {
+    attachKeyboardInput(game, () => {}, target);
+    handleKeyDown({
+      key: 'a',
+      code: 'KeyA',
+      repeat: false,
+      preventDefault: () => {},
+    });
+  } finally {
+    globalThis.setTimeout = originalSetTimeout;
+  }
+
+  assert.equal(timeoutCalls, 0);
+});
+
 test('Q folds using the physical key even when the keyboard layout reports another character', () => {
   const game = createGame();
   game.grid = createGrid();

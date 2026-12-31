@@ -82,10 +82,7 @@ export function attachKeyboardInput(
 
   function startRepeat(code, action) {
     clearRepeat(code);
-    const repeatable = [
-      'moveLeft', 'moveRight', 'moveWLeft', 'moveWRight',
-      'moveZPlus', 'moveZMinus',
-    ].includes(action);
+    const repeatable = ['moveLeft', 'moveRight'].includes(action);
     if (!repeatable) return;
     const timers = { das: null, arr: null };
     timers.das = globalThis.setTimeout(() => {
